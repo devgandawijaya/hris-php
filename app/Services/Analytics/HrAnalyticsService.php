@@ -229,4 +229,3 @@ class HrAnalyticsService
         return $csv;
     }
 }
-

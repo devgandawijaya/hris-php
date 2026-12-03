@@ -1,25 +1,34 @@
 FROM php:8.2-fpm-alpine
 
-# Install system dependencies
+# Install essential runtime libraries
 RUN apk add --no-cache \
     bash \
     curl \
     git \
-    libpng-dev \
-    libjpeg-turbo-dev \
-    freetype-dev \
-    libzip-dev \
+    libpq \
+    libpng \
+    libjpeg-turbo \
+    freetype \
+    libzip \
+    icu-libs \
+    oniguruma \
     zip \
     unzip \
-    postgresql-dev \
-    icu-dev \
-    oniguruma-dev \
-    linux-headers \
     nodejs \
     npm
 
-# Configure and install PHP extensions
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+# Install build dependencies, compile PHP extensions, and clean up
+RUN apk add --no-cache --virtual .build-deps \
+        $PHPIZE_DEPS \
+        postgresql-dev \
+        libpng-dev \
+        libjpeg-turbo-dev \
+        freetype-dev \
+        libzip-dev \
+        icu-dev \
+        oniguruma-dev \
+        linux-headers \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) \
         pdo \
         pdo_pgsql \
@@ -31,13 +40,11 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
         gd \
         zip \
         intl \
-        opcache
-
-# Install Redis extension
-RUN apk add --no-cache --virtual .build-deps $PHPIZE_DEPS \
+        opcache \
     && pecl install redis \
     && docker-php-ext-enable redis \
-    && apk del .build-deps
+    && apk del .build-deps \
+    && rm -rf /tmp/pear
 
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
@@ -58,4 +65,3 @@ RUN chown -R www-data:www-data /var/www/html \
 EXPOSE 9000
 
 CMD ["php-fpm"]
-

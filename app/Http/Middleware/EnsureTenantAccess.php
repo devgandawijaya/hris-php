@@ -36,8 +36,8 @@ class EnsureTenantAccess
             abort(403, 'Akses perusahaan ini sedang ditangguhkan. Silakan hubungi Administrator.');
         }
 
-        if ($tenant->status === 'expired') {
-            return redirect()->route('subscription.expired')->with('warning', 'Masa aktif langganan perusahaan telah berakhir. Silakan lakukan perpanjangan.');
+        if ($tenant->status === 'expired' && !$request->routeIs('company.billing.*')) {
+            return redirect()->route('company.billing.index')->with('warning', 'Masa aktif langganan perusahaan telah berakhir. Silakan lakukan perpanjangan.');
         }
 
         return $next($request);
