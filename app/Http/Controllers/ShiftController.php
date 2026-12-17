@@ -66,8 +66,15 @@ class ShiftController extends Controller
 
     public function deleteHoliday(int $id): RedirectResponse
     {
-        Holiday::findOrFail($id)->delete();
-        return back()->with('success', 'Hari libur berhasil dihapus.');
+        $tenantId = $this->tenantManager->getActiveTenantId();
+        $holiday = Holiday::findOrFail($id);
+
+        if ($holiday->tenant_id === null || (int) $holiday->tenant_id !== (int) $tenantId) {
+            return back()->with('error', 'Hari libur nasional global tidak dapat dihapus. Anda hanya dapat menghapus hari libur khusus perusahaan Anda.');
+        }
+
+        $holiday->delete();
+        return back()->with('success', 'Hari libur khusus perusahaan berhasil dihapus.');
     }
 }
 

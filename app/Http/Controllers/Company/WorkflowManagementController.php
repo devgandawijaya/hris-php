@@ -6,18 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Models\ApprovalRequest;
 use App\Models\Role;
 use App\Models\Workflow;
+use App\Services\Security\AuditService;
 use App\Services\Workflow\WorkflowEngineService;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 class WorkflowManagementController extends Controller
 {
     public function __construct(
         protected TenantManager $tenantManager,
-        protected WorkflowEngineService $workflowService
+        protected WorkflowEngineService $workflowService,
+        protected AuditService $auditService
     ) {}
 
     public function index(): View
@@ -66,7 +69,21 @@ class WorkflowManagementController extends Controller
             'comment' => 'nullable|string|max:500',
         ]);
 
-        $this->workflowService->approve($approvalRequest, Auth::user(), $validated['comment'] ?? null);
+        try {
+            $updated = $this->workflowService->approve($approvalRequest, Auth::user(), $validated['comment'] ?? null);
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $this->auditService->log(
+            $updated->tenant_id,
+            Auth::id(),
+            'workflow_step_approved',
+            ApprovalRequest::class,
+            $updated->id,
+            null,
+            ['status' => $updated->status, 'current_step' => $updated->current_step]
+        );
 
         return back()->with('success', "Persetujuan langkah alur kerja berhasil dicatat.");
     }
@@ -77,7 +94,21 @@ class WorkflowManagementController extends Controller
             'reason' => 'required|string|max:500',
         ]);
 
-        $this->workflowService->reject($approvalRequest, Auth::user(), $validated['reason']);
+        try {
+            $updated = $this->workflowService->reject($approvalRequest, Auth::user(), $validated['reason']);
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $this->auditService->log(
+            $updated->tenant_id,
+            Auth::id(),
+            'workflow_request_rejected',
+            ApprovalRequest::class,
+            $updated->id,
+            null,
+            ['status' => $updated->status, 'reason' => $validated['reason']]
+        );
 
         return back()->with('success', "Permohonan berhasil ditolak.");
     }

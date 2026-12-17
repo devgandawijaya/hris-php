@@ -57,7 +57,14 @@ class PlanGatingService
      */
     public function hasFeature(Tenant $tenant, string $featureKey): bool
     {
-        $plan = $this->getPlan($tenant);
+        return $this->planHasFeature($this->getPlan($tenant), $featureKey);
+    }
+
+    /**
+     * Evaluate a feature flag against a resolved SubscriptionPlan instance.
+     */
+    protected function planHasFeature(?SubscriptionPlan $plan, string $featureKey): bool
+    {
         if (!$plan) {
             return false;
         }
@@ -70,7 +77,7 @@ class PlanGatingService
         // Check JSON features array
         $features = $plan->features ?? [];
         if (is_array($features)) {
-            return in_array($featureKey, $features) || ($features[$featureKey] ?? false) === true;
+            return in_array($featureKey, $features, true) || ($features[$featureKey] ?? false) === true;
         }
 
         return false;
@@ -83,12 +90,12 @@ class PlanGatingService
     {
         $plan = $this->getPlan($tenant);
         $features = [
-            'has_api_access' => $this->hasFeature($tenant, 'has_api_access'),
-            'has_whatsapp' => $this->hasFeature($tenant, 'has_whatsapp'),
-            'has_custom_workflows' => $this->hasFeature($tenant, 'has_custom_workflows'),
-            'has_bank_disbursal' => $this->hasFeature($tenant, 'has_bank_disbursal'),
-            'has_ebupot_export' => $this->hasFeature($tenant, 'has_ebupot_export'),
-            'has_digital_contracts' => $this->hasFeature($tenant, 'has_digital_contracts'),
+            'has_api_access' => $this->planHasFeature($plan, 'has_api_access'),
+            'has_whatsapp' => $this->planHasFeature($plan, 'has_whatsapp'),
+            'has_custom_workflows' => $this->planHasFeature($plan, 'has_custom_workflows'),
+            'has_bank_disbursal' => $this->planHasFeature($plan, 'has_bank_disbursal'),
+            'has_ebupot_export' => $this->planHasFeature($plan, 'has_ebupot_export'),
+            'has_digital_contracts' => $this->planHasFeature($plan, 'has_digital_contracts'),
         ];
 
         return [

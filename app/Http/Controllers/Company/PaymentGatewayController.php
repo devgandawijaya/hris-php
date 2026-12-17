@@ -19,14 +19,19 @@ class PaymentGatewayController extends Controller
         protected PaymentGatewayService $gatewayService
     ) {}
 
-    public function checkout(Request $request, SubscriptionInvoice $invoice): View
+    public function checkout(Request $request, SubscriptionInvoice $invoice): View|RedirectResponse
     {
+        if ($invoice->status === 'paid') {
+            return redirect()->route('company.billing.index')
+                ->with('info', "Tagihan {$invoice->invoice_number} sudah berstatus lunas.");
+        }
+
         $validated = $request->validate([
             'payment_type' => ['nullable', 'string', 'in:qris,bca_va,mandiri_va,bni_va,credit_card'],
         ]);
 
         $tenant = $this->tenantManager->getTenant();
-        $company = \App\Models\Company::where('tenant_id', $tenant->id)->first() ?? \App\Models\Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenant->id);
 
         $paymentType = $validated['payment_type'] ?? 'qris';
         $transaction = $this->gatewayService->createCheckoutTransaction($invoice, 'midtrans', $paymentType);

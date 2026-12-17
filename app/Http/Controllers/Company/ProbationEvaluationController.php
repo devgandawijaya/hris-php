@@ -59,7 +59,7 @@ class ProbationEvaluationController extends Controller
     public function show(ProbationEvaluation $evaluation): View
     {
         $tenant = $this->tenantManager->getTenant();
-        $company = Company::where('tenant_id', $tenant->id)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenant->id);
         $evaluation->load(['company', 'employee.department', 'employee.position', 'evaluator']);
         return view('company.probation.show', compact('company', 'evaluation'));
     }
@@ -111,8 +111,12 @@ class ProbationEvaluationController extends Controller
 
     public function printSk(ProbationEvaluation $evaluation): View
     {
+        if ($evaluation->decision !== 'passed_pkwtt') {
+            abort(403, 'SK Pengangkatan Karyawan Tetap (PKWTT) hanya dapat dicetak untuk hasil evaluasi masa percobaan yang dinyatakan lulus.');
+        }
+
         $tenant = $this->tenantManager->getTenant();
-        $company = Company::where('tenant_id', $tenant->id)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenant->id);
         $evaluation->load(['company', 'employee.department', 'employee.position', 'evaluator']);
         return view('company.probation.print_sk', compact('company', 'evaluation'));
     }

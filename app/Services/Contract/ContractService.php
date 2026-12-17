@@ -22,7 +22,7 @@ class ContractService
     {
         $docPath = null;
         if ($document) {
-            $docPath = $document->store("tenants/{$employee->tenant_id}/contracts", 'public');
+            $docPath = $document->store("tenants/{$employee->tenant_id}/contracts", 'local');
         }
 
         $startDate = Carbon::parse($data['start_date']);
@@ -56,38 +56,30 @@ class ContractService
     }
 
     /**
-     * Check contracts and flag expiring ones (e.g. <= 30 days).
+     * Check contracts and flag expiring ones (e.g. <= 30 days) using bulk SQL updates.
      */
     public function updateExpiringContracts(int $tenantId, int $warningDays = 30): int
     {
-        $today = Carbon::today();
-        $warningDate = Carbon::today()->addDays($warningDays);
+        $today = Carbon::today()->toDateString();
+        $warningDate = Carbon::today()->addDays($warningDays)->toDateString();
 
-        $expiringContracts = EmploymentContract::query()
+        $expiringCount = EmploymentContract::query()
             ->where('tenant_id', $tenantId)
             ->where('status', 'active')
             ->whereNotNull('end_date')
             ->where('end_date', '<=', $warningDate)
             ->where('end_date', '>=', $today)
-            ->get();
-
-        foreach ($expiringContracts as $contract) {
-            $contract->update(['status' => 'expiring_soon']);
-        }
+            ->update(['status' => 'expiring_soon', 'updated_at' => now()]);
 
         // Also mark past due contracts as expired
-        $expiredContracts = EmploymentContract::query()
+        EmploymentContract::query()
             ->where('tenant_id', $tenantId)
             ->whereIn('status', ['active', 'expiring_soon'])
             ->whereNotNull('end_date')
             ->where('end_date', '<', $today)
-            ->get();
+            ->update(['status' => 'expired', 'updated_at' => now()]);
 
-        foreach ($expiredContracts as $contract) {
-            $contract->update(['status' => 'expired']);
-        }
-
-        return $expiringContracts->count();
+        return $expiringCount;
     }
 
     /**

@@ -30,33 +30,54 @@ class LeaveManagementController extends Controller
 
     public function approve(int $id): RedirectResponse
     {
-        $leave = LeaveRequest::with(['employee', 'leaveType'])->findOrFail($id);
+        $result = \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+            $leave = LeaveRequest::with(['employee', 'leaveType'])->whereKey($id)->lockForUpdate()->firstOrFail();
 
-        if ($leave->status !== 'pending') {
-            return back()->with('warning', 'Permohonan cuti ini sudah diproses sebelumnya.');
-        }
+            if ($leave->status !== 'pending') {
+                return ['type' => 'warning', 'message' => 'Permohonan cuti ini sudah diproses sebelumnya.'];
+            }
 
-        $leave->update(['status' => 'approved']);
+            $year = (int) date('Y', strtotime($leave->start_date));
+            $balance = LeaveBalance::where('tenant_id', $leave->tenant_id)
+                ->where('employee_id', $leave->employee_id)
+                ->where('leave_type_id', $leave->leave_type_id)
+                ->where('year', $year)
+                ->lockForUpdate()
+                ->first();
 
-        // Update leave balance if annual leave
-        $balance = LeaveBalance::firstOrNew([
-            'tenant_id' => $leave->tenant_id,
-            'employee_id' => $leave->employee_id,
-            'leave_type_id' => $leave->leave_type_id,
-            'year' => date('Y', strtotime($leave->start_date)),
-        ]);
+            if (!$balance) {
+                $allocated = (int) ($leave->leaveType?->days_allowed ?? 12);
+                $balance = LeaveBalance::create([
+                    'tenant_id' => $leave->tenant_id,
+                    'employee_id' => $leave->employee_id,
+                    'leave_type_id' => $leave->leave_type_id,
+                    'year' => $year,
+                    'total_allocated' => $allocated,
+                    'used' => 0,
+                    'remaining' => $allocated,
+                ]);
+            }
 
-        if (!$balance->exists) {
-            $balance->total_allocated = $leave->leaveType->days_allowed ?? 12;
-            $balance->used = 0;
-            $balance->remaining = $balance->total_allocated;
-        }
+            if ((int) $balance->remaining < (int) $leave->total_days) {
+                return [
+                    'type' => 'error',
+                    'message' => "Saldo cuti karyawan {$leave->employee?->full_name} tidak mencukupi (sisa {$balance->remaining} hari, diajukan {$leave->total_days} hari).",
+                ];
+            }
 
-        $balance->used += $leave->total_days;
-        $balance->remaining = max(0, $balance->total_allocated - $balance->used);
-        $balance->save();
+            $leave->update(['status' => 'approved']);
 
-        return back()->with('success', "Permohonan cuti karyawan {$leave->employee?->full_name} ({$leave->total_days} hari) berhasil disetujui.");
+            $balance->used += $leave->total_days;
+            $balance->remaining = max(0, $balance->total_allocated - $balance->used);
+            $balance->save();
+
+            return [
+                'type' => 'success',
+                'message' => "Permohonan cuti karyawan {$leave->employee?->full_name} ({$leave->total_days} hari) berhasil disetujui.",
+            ];
+        });
+
+        return back()->with($result['type'], $result['message']);
     }
 
     public function reject(Request $request, int $id): RedirectResponse
@@ -65,18 +86,26 @@ class LeaveManagementController extends Controller
             'rejection_reason' => 'required|string|max:500',
         ]);
 
-        $leave = LeaveRequest::findOrFail($id);
+        $error = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $validated) {
+            $leave = LeaveRequest::whereKey($id)->lockForUpdate()->firstOrFail();
 
-        if ($leave->status !== 'pending') {
-            return back()->with('warning', 'Permohonan cuti ini sudah diproses sebelumnya.');
+            if ($leave->status !== 'pending') {
+                return 'Permohonan cuti ini sudah diproses sebelumnya.';
+            }
+
+            $updatedReason = trim(($leave->reason ? $leave->reason . "\n" : '') . '[Alasan Penolakan]: ' . $validated['rejection_reason']);
+
+            $leave->update([
+                'status' => 'rejected',
+                'reason' => $updatedReason,
+            ]);
+
+            return null;
+        });
+
+        if ($error !== null) {
+            return back()->with('warning', $error);
         }
-
-        $updatedReason = trim(($leave->reason ? $leave->reason . "\n" : '') . '[Alasan Penolakan]: ' . $validated['rejection_reason']);
-
-        $leave->update([
-            'status' => 'rejected',
-            'reason' => $updatedReason,
-        ]);
 
         return back()->with('success', 'Permohonan cuti telah ditolak dan alasan penolakan telah dicatat.');
     }

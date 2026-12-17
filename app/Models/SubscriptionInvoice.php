@@ -14,6 +14,8 @@ class SubscriptionInvoice extends Model
     protected $fillable = [
         'tenant_id',
         'subscription_id',
+        'target_plan_id',
+        'target_billing_cycle',
         'invoice_number',
         'amount',
         'tax_amount',

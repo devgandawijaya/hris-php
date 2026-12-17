@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Notification\AppNotificationService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 class EmployeeLoanService
 {
@@ -61,7 +62,17 @@ class EmployeeLoanService
     public function approveAndDisburse(EmployeeLoan $loan, User $approver): EmployeeLoan
     {
         return DB::transaction(function () use ($loan, $approver) {
-            $loan->update([
+            /** @var EmployeeLoan $lockedLoan */
+            $lockedLoan = EmployeeLoan::withoutGlobalScopes()
+                ->whereKey($loan->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedLoan->status !== 'pending') {
+                throw new InvalidArgumentException('Hanya pengajuan pinjaman berstatus menunggu persetujuan yang dapat disetujui dan dicairkan.');
+            }
+
+            $lockedLoan->update([
                 'status' => 'active',
                 'approved_by_user_id' => $approver->id,
                 'approved_at' => now(),
@@ -70,15 +81,15 @@ class EmployeeLoanService
 
             // Generate monthly installment schedule starting next month
             $dueDate = now()->addMonth()->startOfMonth()->addDays(24); // e.g. 25th of next month (payday)
-            $remaining = $loan->total_payable;
+            $remaining = $lockedLoan->total_payable;
 
-            for ($i = 1; $i <= $loan->term_months; $i++) {
-                $installmentAmount = ($i === $loan->term_months) ? $remaining : $loan->monthly_installment;
+            for ($i = 1; $i <= $lockedLoan->term_months; $i++) {
+                $installmentAmount = ($i === $lockedLoan->term_months) ? $remaining : $lockedLoan->monthly_installment;
                 $remaining -= $installmentAmount;
 
                 LoanInstallment::create([
-                    'tenant_id' => $loan->tenant_id,
-                    'employee_loan_id' => $loan->id,
+                    'tenant_id' => $lockedLoan->tenant_id,
+                    'employee_loan_id' => $lockedLoan->id,
                     'installment_number' => $i,
                     'due_date' => $dueDate->toDateString(),
                     'amount' => $installmentAmount,
@@ -89,16 +100,18 @@ class EmployeeLoanService
             }
 
             // Send notification to employee
-            if ($loan->employee?->user) {
+            if ($lockedLoan->employee?->user) {
                 $this->notificationService->sendToUser(
-                    $loan->employee->user,
-                    "Pinjaman {$loan->loan_number} Disetujui",
-                    "Permohonan pinjaman/kasbon sebesar Rp " . number_format($loan->amount, 0, ',', '.') . " telah disetujui dan dicairkan.",
+                    $lockedLoan->employee->user,
+                    "Pinjaman {$lockedLoan->loan_number} Disetujui",
+                    "Permohonan pinjaman/kasbon sebesar Rp " . number_format($lockedLoan->amount, 0, ',', '.') . " telah disetujui dan dicairkan.",
                     'success',
-                    route('ess.dashboard')
+                    route('ess.dashboard'),
+                    $lockedLoan->tenant_id
                 );
             }
 
+            $loan->refresh();
             return $loan;
         });
     }
@@ -112,14 +125,28 @@ class EmployeeLoanService
         ?PayrollPeriod $period = null
     ): LoanInstallment {
         return DB::transaction(function () use ($installment, $fromPayroll, $period) {
-            $installment->update([
+            /** @var LoanInstallment $lockedInstallment */
+            $lockedInstallment = LoanInstallment::withoutGlobalScopes()
+                ->whereKey($installment->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedInstallment->status !== 'pending') {
+                throw new InvalidArgumentException('Cicilan pinjaman ini sudah dibayarkan sebelumnya.');
+            }
+
+            $lockedInstallment->update([
                 'status' => $fromPayroll ? 'deducted_from_payroll' : 'paid',
                 'paid_at' => now(),
                 'payroll_period_id' => $period?->id,
             ]);
 
-            $loan = $installment->loan;
-            $newRemaining = max(0, round($loan->remaining_amount - $installment->amount, 2));
+            $loan = EmployeeLoan::withoutGlobalScopes()
+                ->whereKey($lockedInstallment->employee_loan_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $newRemaining = max(0, round((float) $loan->remaining_amount - (float) $lockedInstallment->amount, 2));
 
             $loanUpdate = ['remaining_amount' => $newRemaining];
             if ($newRemaining <= 0) {
@@ -127,6 +154,7 @@ class EmployeeLoanService
             }
             $loan->update($loanUpdate);
 
+            $installment->refresh();
             return $installment;
         });
     }

@@ -34,7 +34,7 @@ class BankDisbursalService
                 if (!$hasBank) $missingFields[] = 'Nama Bank';
                 if (!$hasNumber) $missingFields[] = 'Nomor Rekening';
                 if (!$hasHolder) $missingFields[] = 'Nama Pemilik Rekening';
-                if ($p->take_home_pay <= 0) $missingFields[] = 'THP <= 0';
+                if ($p->take_home_pay <= 0) $missingFields[] = 'Gaji bersih (THP) harus lebih dari Rp 0';
 
                 $invalid[] = [
                     'employee_id' => $emp->id,
@@ -104,9 +104,9 @@ class BankDisbursalService
 
         foreach ($payrolls as $p) {
             $emp = $p->employee;
-            if (empty($emp->bank_account_number)) continue;
+            if (!$emp || empty($emp->bank_account_number)) continue;
 
-            fputcsv($output, [
+            fputcsv($output, \App\Support\CsvSanitizer::row([
                 preg_replace('/[^0-9]/', '', $emp->bank_account_number),
                 strtoupper(substr($emp->bank_account_holder ?: $emp->full_name, 0, 30)),
                 number_format($p->take_home_pay, 2, '.', ''),
@@ -114,7 +114,7 @@ class BankDisbursalService
                 "GAJI " . strtoupper(substr($period->name, 0, 15)),
                 'SALARY',
                 $emp->email ?? ''
-            ]);
+            ]));
         }
 
         rewind($output);
@@ -149,9 +149,9 @@ class BankDisbursalService
 
         foreach ($payrolls as $p) {
             $emp = $p->employee;
-            if (empty($emp->bank_account_number)) continue;
+            if (!$emp || empty($emp->bank_account_number)) continue;
 
-            fputcsv($output, [
+            fputcsv($output, \App\Support\CsvSanitizer::row([
                 preg_replace('/[^0-9]/', '', $emp->bank_account_number),
                 strtoupper(substr($emp->bank_account_holder ?: $emp->full_name, 0, 40)),
                 strtoupper($emp->bank_name ?: 'MANDIRI'),
@@ -159,7 +159,7 @@ class BankDisbursalService
                 "PAYROLL " . strtoupper(substr($period->name, 0, 15)),
                 $emp->employee_number,
                 $emp->email ?? ''
-            ]);
+            ]));
         }
 
         rewind($output);
@@ -192,16 +192,16 @@ class BankDisbursalService
 
         foreach ($payrolls as $p) {
             $emp = $p->employee;
-            if (empty($emp->bank_account_number)) continue;
+            if (!$emp || empty($emp->bank_account_number)) continue;
 
-            fputcsv($output, [
+            fputcsv($output, \App\Support\CsvSanitizer::row([
                 preg_replace('/[^0-9]/', '', $emp->bank_account_number),
                 strtoupper(substr($emp->bank_account_holder ?: $emp->full_name, 0, 35)),
                 number_format($p->take_home_pay, 2, '.', ''),
                 strtoupper($emp->bank_name ?: 'BNI'),
                 "SALARY " . strtoupper(substr($period->name, 0, 15)),
                 $emp->employee_number
-            ]);
+            ]));
         }
 
         rewind($output);
@@ -233,15 +233,15 @@ class BankDisbursalService
 
         foreach ($payrolls as $p) {
             $emp = $p->employee;
-            if (empty($emp->bank_account_number)) continue;
+            if (!$emp || empty($emp->bank_account_number)) continue;
 
-            fputcsv($output, [
+            fputcsv($output, \App\Support\CsvSanitizer::row([
                 preg_replace('/[^0-9]/', '', $emp->bank_account_number),
                 strtoupper(substr($emp->bank_account_holder ?: $emp->full_name, 0, 35)),
                 number_format($p->take_home_pay, 2, '.', ''),
                 strtoupper($emp->bank_name ?: 'BRI'),
                 "GAJI " . strtoupper(substr($period->name, 0, 15))
-            ]);
+            ]));
         }
 
         rewind($output);

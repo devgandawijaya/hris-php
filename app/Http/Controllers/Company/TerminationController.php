@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\EmployeeTermination;
 use App\Services\Career\SeveranceCalculationService;
+use App\Services\Security\AuditService;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +18,8 @@ class TerminationController extends Controller
 {
     public function __construct(
         protected TenantManager $tenantManager,
-        protected SeveranceCalculationService $severanceService
+        protected SeveranceCalculationService $severanceService,
+        protected AuditService $auditService
     ) {}
 
     public function index(Request $request): View
@@ -94,14 +96,44 @@ class TerminationController extends Controller
 
         $termination = $this->severanceService->recordTermination($employee, $validated, Auth::user());
 
+        $this->auditService->log(
+            $tenant->id,
+            Auth::id(),
+            'termination_recorded',
+            EmployeeTermination::class,
+            $termination->id,
+            null,
+            [
+                'employee_id' => $employee->id,
+                'letter_number' => $termination->letter_number,
+                'termination_type' => $termination->termination_type,
+                'total_severance' => $termination->total_severance,
+            ]
+        );
+
         return back()->with('success', "Penyelesaian PHK/Terminasi ({$termination->letter_number}) atas nama {$employee->full_name} berhasil disimpan. Total kompensasi pesangon: Rp " . number_format($termination->total_severance, 0, ',', '.'));
     }
 
     public function markPaid(EmployeeTermination $termination): RedirectResponse
     {
-        $this->severanceService->markAsPaid($termination);
+        $previousStatus = $termination->status;
+        try {
+            $this->severanceService->markAsPaid($termination);
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
-        return back()->with('success', "Kompensasi pesangon {$termination->letter_number} telah ditandai lunas (Paid).");
+        $this->auditService->log(
+            $termination->tenant_id,
+            Auth::id(),
+            'termination_severance_paid',
+            EmployeeTermination::class,
+            $termination->id,
+            ['status' => $previousStatus],
+            ['status' => 'paid', 'total_severance' => $termination->total_severance]
+        );
+
+        return back()->with('success', "Kompensasi pesangon {$termination->letter_number} telah ditandai lunas dibayarkan.");
     }
 }
 

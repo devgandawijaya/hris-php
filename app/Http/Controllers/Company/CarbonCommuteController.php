@@ -22,7 +22,7 @@ class CarbonCommuteController extends Controller
     public function index(Request $request): View
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $selectedYear = (int) $request->input('year', date('Y'));
 
@@ -87,7 +87,7 @@ class CarbonCommuteController extends Controller
     public function runAudit(Request $request): RedirectResponse
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $validated = $request->validate([
             'audit_year' => 'required|integer|min:2020|max:2050',

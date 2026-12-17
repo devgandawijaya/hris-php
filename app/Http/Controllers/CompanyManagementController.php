@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Tenant;
 use App\Models\AuditLog;
+use App\Models\Subscription;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 
@@ -13,8 +15,13 @@ class CompanyManagementController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Tenant::with(['companies', 'activeSubscription.plan'])
-            ->withCount(['companies', 'users']);
+        $query = Tenant::with([
+            'companies' => fn ($q) => $q->withoutGlobalScopes(),
+            'activeSubscription' => fn ($q) => $q->withoutGlobalScopes()->with('plan'),
+        ])->withCount([
+            'companies' => fn ($q) => $q->withoutGlobalScopes(),
+            'users',
+        ]);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -35,8 +42,11 @@ class CompanyManagementController extends Controller
 
     public function show(int $id): View
     {
-        $tenant = Tenant::with(['companies.settings', 'users', 'activeSubscription.plan'])
-            ->findOrFail($id);
+        $tenant = Tenant::with([
+            'companies' => fn ($q) => $q->withoutGlobalScopes()->with(['settings' => fn ($sq) => $sq->withoutGlobalScopes()]),
+            'users',
+            'activeSubscription' => fn ($q) => $q->withoutGlobalScopes()->with('plan'),
+        ])->findOrFail($id);
 
         return view('super-admin.companies.show', compact('tenant'));
     }
@@ -47,21 +57,25 @@ class CompanyManagementController extends Controller
         $oldStatus = $tenant->status;
         $newStatus = $oldStatus === 'active' ? 'suspended' : 'active';
 
-        $tenant->update(['status' => $newStatus]);
+        DB::transaction(function () use ($tenant, $oldStatus, $newStatus, $request) {
+            $tenant->update(['status' => $newStatus]);
 
-        AuditLog::create([
-            'tenant_id' => $tenant->id,
-            'user_id' => Auth::id(),
-            'action' => 'tenant.status_change',
-            'auditable_type' => Tenant::class,
-            'auditable_id' => $tenant->id,
-            'old_values' => ['status' => $oldStatus],
-            'new_values' => ['status' => $newStatus],
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
+            AuditLog::withoutGlobalScopes()->create([
+                'tenant_id' => $tenant->id,
+                'user_id' => Auth::id(),
+                'action' => 'tenant.status_change',
+                'auditable_type' => Tenant::class,
+                'auditable_id' => $tenant->id,
+                'old_values' => ['status' => $oldStatus],
+                'new_values' => ['status' => $newStatus],
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+        });
 
-        return back()->with('success', "Status perusahaan {$tenant->name} berhasil diubah menjadi: {$newStatus}");
+        $statusLabel = $newStatus === 'active' ? 'Aktif' : 'Ditangguhkan';
+
+        return back()->with('success', "Status perusahaan {$tenant->name} berhasil diubah menjadi {$statusLabel}.");
     }
 
     public function updatePlan(Request $request, int $id): RedirectResponse
@@ -73,35 +87,41 @@ class CompanyManagementController extends Controller
             'billing_cycle' => ['required', 'in:monthly,yearly'],
         ]);
 
-        $sub = $tenant->activeSubscription;
-        if ($sub) {
-            $sub->update([
-                'plan_id' => $validated['plan_id'],
-                'billing_cycle' => $validated['billing_cycle'],
-                'status' => 'active',
-            ]);
-        } else {
-            \App\Models\Subscription::create([
+        DB::transaction(function () use ($tenant, $validated, $request) {
+            $sub = $tenant->activeSubscription()->withoutGlobalScopes()->first();
+            if ($sub) {
+                $sub->update([
+                    'plan_id' => $validated['plan_id'],
+                    'billing_cycle' => $validated['billing_cycle'],
+                    'status' => 'active',
+                ]);
+            } else {
+                Subscription::withoutGlobalScopes()->create([
+                    'tenant_id' => $tenant->id,
+                    'plan_id' => $validated['plan_id'],
+                    'status' => 'active',
+                    'billing_cycle' => $validated['billing_cycle'],
+                    'starts_at' => now(),
+                ]);
+            }
+
+            if ($tenant->status === 'expired') {
+                $tenant->update(['status' => 'active']);
+            }
+
+            AuditLog::withoutGlobalScopes()->create([
                 'tenant_id' => $tenant->id,
-                'plan_id' => $validated['plan_id'],
-                'status' => 'active',
-                'billing_cycle' => $validated['billing_cycle'],
-                'starts_at' => now(),
+                'user_id' => Auth::id(),
+                'action' => 'tenant.plan_change',
+                'auditable_type' => Tenant::class,
+                'auditable_id' => $tenant->id,
+                'new_values' => $validated,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
             ]);
-        }
+        });
 
-        AuditLog::create([
-            'tenant_id' => $tenant->id,
-            'user_id' => Auth::id(),
-            'action' => 'tenant.plan_change',
-            'auditable_type' => Tenant::class,
-            'auditable_id' => $tenant->id,
-            'new_values' => $validated,
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
-
-        return back()->with('success', "Paket langganan perusahaan {$tenant->name} berhasil diubah.");
+        return back()->with('success', "Paket langganan perusahaan {$tenant->name} berhasil diperbarui.");
     }
 }
 

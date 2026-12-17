@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use App\Models\Employee;
 use App\Models\AttendanceRecord;
 use App\Models\AttendanceCorrection;
@@ -134,28 +135,30 @@ class EmployeeDashboardController extends Controller
 
             $contracts = EmploymentContract::where('employee_id', $employee->id)
                 ->latest('start_date')
+                ->take(10)
                 ->get();
 
-            $kpiGoals = KpiGoal::where('employee_id', $employee->id)->get();
-            $performanceReviews = PerformanceReview::with('performanceCycle')->where('employee_id', $employee->id)->get();
-            $assignedAssets = CompanyAsset::where('assigned_employee_id', $employee->id)->get();
-            $myChecklists = OnboardingOffboardingChecklist::where('employee_id', $employee->id)->get();
-            $myTrainings = TrainingEnrollment::with('trainingCourse')->where('employee_id', $employee->id)->get();
-            $activeCycles = PerformanceCycle::where('tenant_id', $employee->tenant_id)->where('status', 'active')->get();
+            $kpiGoals = KpiGoal::where('employee_id', $employee->id)->latest()->take(15)->get();
+            $performanceReviews = PerformanceReview::with('performanceCycle')->where('employee_id', $employee->id)->latest()->take(10)->get();
+            $assignedAssets = CompanyAsset::where('assigned_employee_id', $employee->id)->latest()->take(15)->get();
+            $myChecklists = OnboardingOffboardingChecklist::where('employee_id', $employee->id)->latest()->take(15)->get();
+            $myTrainings = TrainingEnrollment::with('trainingCourse')->where('employee_id', $employee->id)->latest()->take(10)->get();
+            $activeCycles = PerformanceCycle::where('tenant_id', $employee->tenant_id)->where('status', 'active')->take(10)->get();
 
             // Phase 6: Relations & Engagement data
-            $myWarnings = EmployeeWarning::where('employee_id', $employee->id)->latest('issued_date')->get();
-            $myGrievances = EmployeeGrievance::where('employee_id', $employee->id)->latest()->get();
-            $myHelpdeskTickets = HrHelpdeskTicket::where('employee_id', $employee->id)->latest()->get();
+            $myWarnings = EmployeeWarning::where('employee_id', $employee->id)->latest('issued_date')->take(10)->get();
+            $myGrievances = EmployeeGrievance::where('employee_id', $employee->id)->latest()->take(10)->get();
+            $myHelpdeskTickets = HrHelpdeskTicket::where('employee_id', $employee->id)->latest()->take(10)->get();
             $myMutations = EmployeeMutation::with(['fromDepartment', 'toDepartment', 'fromPosition', 'toPosition'])
                 ->where('employee_id', $employee->id)
                 ->latest('effective_date')
+                ->take(10)
                 ->get();
 
             // Phase 8: Financial Well-being & Engagement
-            $myLoans = EmployeeLoan::with('installments')->where('employee_id', $employee->id)->latest()->get();
-            $activeSurveys = EmployeeSurvey::where('tenant_id', $employee->tenant_id)->where('status', 'active')->where('end_date', '>=', now()->toDateString())->get();
-            $myRecognitions = EmployeeRecognition::with('sender')->where('employee_id', $employee->id)->latest()->get();
+            $myLoans = EmployeeLoan::with('installments')->where('employee_id', $employee->id)->latest()->take(10)->get();
+            $activeSurveys = EmployeeSurvey::where('tenant_id', $employee->tenant_id)->where('status', 'active')->where('end_date', '>=', now()->toDateString())->take(10)->get();
+            $myRecognitions = EmployeeRecognition::with('sender')->where('employee_id', $employee->id)->latest()->take(10)->get();
             $upcomingEvents = CompanyEvent::where('tenant_id', $employee->tenant_id)
                 ->where(function ($q) use ($employee) {
                     $q->whereNull('target_department_id')
@@ -184,9 +187,12 @@ class EmployeeDashboardController extends Controller
             $pending360Requests = PerformanceFeedback360::with('subjectEmployee.position')
                 ->where('reviewer_employee_id', $employee->id)
                 ->where('status', 'pending')
+                ->take(10)
                 ->get();
             $myCompletedFeedbacks = PerformanceFeedback360::where('subject_employee_id', $employee->id)
                 ->where('status', 'completed')
+                ->latest()
+                ->take(10)
                 ->get();
             $myActivePip = PerformanceImprovementPlan::with('supervisor')
                 ->where('employee_id', $employee->id)
@@ -201,14 +207,16 @@ class EmployeeDashboardController extends Controller
             $myBusinessTrips = BusinessTripOrder::with(['advances', 'expenses', 'settlement'])
                 ->where('employee_id', $employee->id)
                 ->latest()
+                ->take(10)
                 ->get();
             $myTaxForms1721A1 = TaxForm1721A1Record::where('employee_id', $employee->id)
                 ->latest('tax_year')
+                ->take(10)
                 ->get();
             $myPaklaring = WorkExperienceLetter::where('employee_id', $employee->id)->first();
 
             // Phase 12: Certificates & FWA Schedules
-            $myCertificates = TrainingCertificate::whereHas('enrollment', fn($q) => $q->where('employee_id', $employee->id))->latest()->get();
+            $myCertificates = TrainingCertificate::whereHas('enrollment', fn($q) => $q->where('employee_id', $employee->id))->latest()->take(10)->get();
             $myFwaSchedules = FwaSchedule::where('employee_id', $employee->id)->latest('date')->take(10)->get();
         } else {
             $myWarnings = collect();
@@ -294,45 +302,81 @@ class EmployeeDashboardController extends Controller
             return back()->with('error', 'Profil karyawan belum tertaut dengan akun pengguna ini.');
         }
 
-        $today = now()->toDateString();
-        $record = AttendanceRecord::firstOrNew([
-            'tenant_id' => $employee->tenant_id,
-            'employee_id' => $employee->id,
-            'date' => $today,
+        if ($employee->status !== 'active') {
+            return back()->with('error', 'Presensi tidak dapat dicatat karena status kepegawaian Anda saat ini tidak aktif.');
+        }
+
+        $coords = $request->validate([
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
         ]);
 
-        $currentTime = now()->toTimeString();
+        $result = \Illuminate\Support\Facades\DB::transaction(function () use ($employee, $coords) {
+            $today = now()->toDateString();
+            $record = AttendanceRecord::where('tenant_id', $employee->tenant_id)
+                ->where('employee_id', $employee->id)
+                ->where('date', $today)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$record->exists || empty($record->clock_in)) {
-            // Clock In
-            $record->clock_in = $currentTime;
-            $record->clock_in_latitude = $request->input('latitude', -6.225588);
-            $record->clock_in_longitude = $request->input('longitude', 106.811802);
+            $currentTime = now()->toTimeString();
 
-            // Shift tolerance check (e.g. 08:45)
-            $shiftStart = '08:30:00';
-            if ($currentTime > '08:45:00') {
-                $record->status = 'late';
-                $record->late_minutes = (int) round((strtotime($currentTime) - strtotime($shiftStart)) / 60);
-            } else {
-                $record->status = 'present';
-                $record->late_minutes = 0;
+            if ($record && $record->clock_in && $record->clock_out) {
+                return [
+                    'type' => 'warning',
+                    'message' => 'Presensi masuk dan pulang Anda hari ini sudah lengkap tercatat.',
+                ];
             }
 
-            $record->save();
+            if (!$record || empty($record->clock_in)) {
+                $record = $record ?? new AttendanceRecord([
+                    'tenant_id' => $employee->tenant_id,
+                    'employee_id' => $employee->id,
+                    'date' => $today,
+                ]);
 
-            return back()->with('success', "Presensi Masuk (Clock In) berhasil dicatat pada pukul {$currentTime}. Lokasi GPS diverifikasi dalam radius.");
-        } else {
-            // Clock Out
-            $record->clock_out = $currentTime;
+                $record->clock_in = $currentTime;
+                $record->clock_in_latitude = $coords['latitude'] ?? null;
+                $record->clock_in_longitude = $coords['longitude'] ?? null;
+
+                $shiftStart = '08:30:00';
+                if ($currentTime > '08:45:00') {
+                    $record->status = 'late';
+                    $record->late_minutes = (int) round((strtotime($currentTime) - strtotime($shiftStart)) / 60);
+                } else {
+                    $record->status = 'present';
+                    $record->late_minutes = 0;
+                }
+
+                $record->save();
+
+                return [
+                    'type' => 'success',
+                    'message' => "Presensi masuk berhasil dicatat pada pukul {$currentTime}.",
+                ];
+            }
+
+            // Clock Out with overnight shift handling
             $start = strtotime($record->clock_in);
             $end = strtotime($currentTime);
+            if ($end < $start) {
+                $end += 86400;
+            }
             $diffHours = round(($end - $start) / 3600, 2);
+
+            $record->clock_out = $currentTime;
+            $record->clock_out_latitude = $coords['latitude'] ?? null;
+            $record->clock_out_longitude = $coords['longitude'] ?? null;
             $record->work_hours = max(0, $diffHours);
             $record->save();
 
-            return back()->with('success', "Presensi Pulang (Clock Out) berhasil dicatat pada pukul {$currentTime}. Total jam kerja efektif: {$diffHours} jam.");
-        }
+            return [
+                'type' => 'success',
+                'message' => "Presensi pulang berhasil dicatat pada pukul {$currentTime}. Total jam kerja efektif: {$diffHours} jam.",
+            ];
+        });
+
+        return back()->with($result['type'], $result['message']);
     }
 
     public function submitLeave(Request $request): RedirectResponse
@@ -345,7 +389,7 @@ class EmployeeDashboardController extends Controller
         }
 
         $validated = $request->validate([
-            'leave_type_id' => 'required|exists:leave_types,id',
+            'leave_type_id' => ['required', 'integer', Rule::exists('leave_types', 'id')->where('tenant_id', $employee->tenant_id)],
             'start_date' => 'required|date|after_or_equal:today',
             'end_date' => 'required|date|after_or_equal:start_date',
             'reason' => 'required|string|max:1000',
@@ -519,12 +563,43 @@ class EmployeeDashboardController extends Controller
             'bank_account_holder' => 'nullable|string|max:150',
         ]);
 
+        $sensitiveRequested = [];
+
         if ($employee) {
-            $employee->update($validated);
+            // Only non-payroll personal contact fields may be updated directly by employee
+            $safeUpdates = array_intersect_key($validated, array_flip(['phone', 'birth_place', 'birth_date']));
+            if (!empty($safeUpdates)) {
+                $employee->update($safeUpdates);
+            }
+
+            // Route payroll/tax-sensitive fields (bank details & marital status) through HR approval ticket
+            $sensitiveFields = ['marital_status', 'bank_name', 'bank_account_number', 'bank_account_holder'];
+            foreach ($sensitiveFields as $field) {
+                if (array_key_exists($field, $validated) && $validated[$field] !== null && $validated[$field] !== '' && (string) $validated[$field] !== (string) $employee->$field) {
+                    $sensitiveRequested[$field] = $validated[$field];
+                }
+            }
+
+            if (!empty($sensitiveRequested)) {
+                HrHelpdeskTicket::create([
+                    'tenant_id' => $employee->tenant_id,
+                    'employee_id' => $employee->id,
+                    'ticket_number' => 'CHG-' . date('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(5)),
+                    'category' => 'data_update',
+                    'subject' => 'Permohonan Perubahan Data Rekening / Status Pernikahan (ESS)',
+                    'description' => 'Karyawan mengajukan perubahan data sensitif yang memerlukan verifikasi HR/Payroll: ' . json_encode($sensitiveRequested, JSON_UNESCAPED_UNICODE),
+                    'priority' => 'high',
+                    'status' => 'open',
+                ]);
+            }
         }
 
         if (!empty($validated['phone'])) {
             $user->update(['phone' => $validated['phone']]);
+        }
+
+        if (!empty($sensitiveRequested)) {
+            return back()->with('success', 'Data kontak profil berhasil diperbarui. Perubahan data rekening bank dan/atau status pernikahan telah dikirim sebagai permohonan verifikasi ke tim HR.');
         }
 
         return back()->with('success', 'Data profil mandiri Anda berhasil diperbarui.');
@@ -683,12 +758,31 @@ class EmployeeDashboardController extends Controller
             'contact_number' => 'nullable|string|max:50',
         ]);
 
+        $requestedBpjs = $request->boolean('is_bpjs_covered');
+        $requestedTax = $request->boolean('is_tax_dependent');
+
         $validated['tenant_id'] = $employee->tenant_id;
         $validated['employee_id'] = $employee->id;
-        $validated['is_bpjs_covered'] = $request->boolean('is_bpjs_covered');
-        $validated['is_tax_dependent'] = $request->boolean('is_tax_dependent');
+        // Payroll/BPJS/PTKP coverage flags require HR verification before taking effect
+        $validated['is_bpjs_covered'] = false;
+        $validated['is_tax_dependent'] = false;
 
-        EmployeeFamily::create($validated);
+        $family = EmployeeFamily::create($validated);
+
+        if ($requestedBpjs || $requestedTax) {
+            HrHelpdeskTicket::create([
+                'tenant_id' => $employee->tenant_id,
+                'employee_id' => $employee->id,
+                'ticket_number' => 'FAM-' . date('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(5)),
+                'category' => 'data_update',
+                'subject' => 'Verifikasi Tanggungan BPJS / PTKP Anggota Keluarga',
+                'description' => "Permohonan verifikasi kepesertaan BPJS (" . ($requestedBpjs ? 'Ya' : 'Tidak') . ") dan tanggungan PTKP (" . ($requestedTax ? 'Ya' : 'Tidak') . ") untuk anggota keluarga: {$family->name} ({$family->relationship}).",
+                'priority' => 'normal',
+                'status' => 'open',
+            ]);
+
+            return back()->with('success', 'Data anggota keluarga berhasil ditambahkan. Permohonan kepesertaan BPJS/PTKP telah diteruskan ke tim HR untuk diverifikasi.');
+        }
 
         return back()->with('success', 'Data anggota keluarga berhasil ditambahkan ke profil Anda.');
     }
@@ -868,7 +962,8 @@ class EmployeeDashboardController extends Controller
         }
 
         $certificate->load('enrollment.employee.department');
-        $company = $employee->company ?? \App\Models\Company::first();
+        $company = $employee->company ?? \App\Models\Company::where('tenant_id', $employee->tenant_id)->first();
+        abort_if(!$company, 404, 'Data profil perusahaan tidak ditemukan.');
         return view('company.training.certificate', compact('company', 'certificate'));
     }
 
@@ -888,6 +983,7 @@ class EmployeeDashboardController extends Controller
 
         $this->fwaService->requestFwa($employee, $validated['date'], $validated['work_mode'], $validated['reason'] ?? null);
 
-        return back()->with('success', "Permohonan jadwal kerja {$validated['work_mode']} berhasil diajukan ke atasan.");
+        $modeLabel = strtoupper($validated['work_mode']);
+        return back()->with('success', "Permohonan jadwal kerja {$modeLabel} berhasil diajukan ke atasan.");
     }
 }

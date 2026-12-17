@@ -204,13 +204,12 @@ class AdvancedEnterpriseCompliancePhase20Test extends TestCase
 
         $this->assertNotNull($breach->id);
         $this->assertStringStartsWith('BREACH-', $breach->incident_number);
-        $this->assertEquals('notified', $breach->status);
+        $this->assertEquals('investigating', $breach->status);
         $this->assertEquals(45, $breach->affected_records_count);
 
-        // Verification of statutory 72 hours window
-        $hoursUntilNotification = $breach->detected_at->diffInHours($breach->authority_notified_at);
-        $this->assertLessThanOrEqual(72, $hoursUntilNotification);
-        $this->assertEquals(2, $hoursUntilNotification); // Dispatched in 2 hours
+        // Notification timestamps must remain null until actually dispatched (no fabricated timestamps)
+        $this->assertNull($breach->authority_notified_at);
+        $this->assertNull($breach->subjects_notified_at);
     }
 
     /**
@@ -283,8 +282,9 @@ class AdvancedEnterpriseCompliancePhase20Test extends TestCase
 
         $this->assertFalse($drill->rpo_target_achieved);
         $this->assertFalse($drill->rto_target_achieved);
-        $this->assertEquals('passed_with_notes', $drill->status);
+        $this->assertEquals('failed', $drill->status);
         $this->assertEquals(12, $drill->data_loss_records_count);
+        $this->assertStringContainsString('kehilangan 12 record', $drill->audit_summary);
     }
 
     /**
@@ -325,13 +325,13 @@ class AdvancedEnterpriseCompliancePhase20Test extends TestCase
         $this->assertArrayHasKey('bank_account_number', $fields);
         $this->assertArrayHasKey('basic_salary', $fields);
 
-        $this->assertTrue($fields['nik']['encrypted']);
-        $this->assertTrue($fields['npwp']['encrypted']);
-        $this->assertTrue($fields['bank_account_number']['encrypted']);
-        $this->assertTrue($fields['basic_salary']['encrypted']);
-
-        $this->assertStringContainsString('AES-256-GCM', $fields['nik']['algo']);
-        $this->assertStringContainsString('AES-256-GCM', $fields['basic_salary']['algo']);
+        // Honest runtime audit reflects API masking active while column-level DB encryption is not enabled
+        $this->assertTrue($fields['nik']['api_masked']);
+        $this->assertTrue($fields['npwp']['api_masked']);
+        $this->assertTrue($fields['bank_account_number']['api_masked']);
+        $this->assertTrue($fields['basic_salary']['api_masked']);
+        $this->assertFalse($fields['nik']['encrypted']);
+        $this->assertFalse($fields['basic_salary']['encrypted']);
     }
 
     /**
@@ -342,10 +342,11 @@ class AdvancedEnterpriseCompliancePhase20Test extends TestCase
         $service = new ZeroTrustSecurityService();
         $audit = $service->auditDataProtectionSecurity($this->company);
 
-        $this->assertGreaterThanOrEqual(95.0, (float) $audit['overall_security_score']);
-        $this->assertEquals('fully_compliant', $audit['status']);
+        $this->assertGreaterThanOrEqual(45.0, (float) $audit['overall_security_score']);
+        $this->assertLessThan(95.0, (float) $audit['overall_security_score']);
+        $this->assertContains($audit['status'], ['partially_compliant', 'attention_required']);
         $this->assertStringContainsString('Pasal 35', $audit['compliance_law']);
-        $this->assertStringContainsString('FIPS 140-2', $audit['key_management_standard']);
+        $this->assertStringNotContainsString('FIPS 140-2', $audit['key_management_standard']);
         $this->assertTrue($audit['zero_trust_status']['least_privilege_enforced']);
         $this->assertTrue($audit['zero_trust_status']['audit_trail_logging']);
     }

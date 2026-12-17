@@ -19,10 +19,18 @@ class TenantSwitchController extends Controller
 
         $tenant = Tenant::findOrFail($tenantId);
 
+        if (!$user->is_super_admin && $tenant->status === 'suspended') {
+            return back()->with('error', "Tidak dapat beralih ke perusahaan {$tenant->name} karena akses perusahaan tersebut sedang ditangguhkan.");
+        }
+
         $user->update(['active_tenant_id' => $tenant->id]);
         $request->session()->put('active_tenant_id', $tenant->id);
 
-        return redirect()->route('company.dashboard')->with('success', "Berhasil beralih ke ruang kerja perusahaan: {$tenant->name}");
+        $targetRoute = $user->hasManagementAccess($tenant->id)
+            ? 'company.dashboard'
+            : 'ess.dashboard';
+
+        return redirect()->route($targetRoute)->with('success', "Berhasil beralih ke ruang kerja perusahaan: {$tenant->name}");
     }
 }
 

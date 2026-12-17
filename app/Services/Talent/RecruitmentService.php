@@ -124,20 +124,38 @@ class RecruitmentService
     {
         if (is_array($arg2)) {
             $employeeData = $arg2;
-            $companyId = $application->jobPosting?->company_id ?? \App\Models\Company::withoutGlobalScopes()->where('tenant_id', $application->tenant_id)->value('id') ?? 1;
+            $companyId = $application->jobPosting?->company_id
+                ?? \App\Models\Company::withoutGlobalScopes()->where('tenant_id', $application->tenant_id)->value('id');
+            if (!$companyId) {
+                throw new \InvalidArgumentException('Profil perusahaan untuk ruang kerja ini tidak ditemukan.');
+            }
         } else {
             $companyId = (int) $arg2;
             $employeeData = is_array($arg3) ? $arg3 : [];
         }
 
         return DB::transaction(function () use ($application, $companyId, $employeeData) {
-            $candidate = $application->candidate;
-            $posting = $application->jobPosting;
+            /** @var JobApplication $lockedApp */
+            $lockedApp = JobApplication::withoutGlobalScopes()
+                ->whereKey($application->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedApp->converted_employee_id !== null) {
+                throw new \InvalidArgumentException('Kandidat ini sudah pernah dikonversi menjadi karyawan sebelumnya.');
+            }
+
+            if ($lockedApp->stage === 'rejected') {
+                throw new \InvalidArgumentException('Kandidat yang sudah ditolak tidak dapat dikonversi menjadi karyawan.');
+            }
+
+            $candidate = $lockedApp->candidate;
+            $posting = $lockedApp->jobPosting;
 
             $employee = Employee::create([
-                'tenant_id' => $application->tenant_id,
+                'tenant_id' => $lockedApp->tenant_id,
                 'company_id' => $companyId,
-                'employee_number' => $employeeData['employee_number'] ?? ('EMP-' . date('Ymd') . '-' . rand(100, 999)),
+                'employee_number' => $employeeData['employee_number'] ?? ('EMP-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(2)), 0, 4))),
                 'first_name' => $candidate->first_name,
                 'last_name' => $candidate->last_name,
                 'email' => $candidate->email,
@@ -146,14 +164,15 @@ class RecruitmentService
                 'position_id' => $employeeData['position_id'] ?? $posting->position_id,
                 'employment_status' => $employeeData['employment_status'] ?? 'pkwt',
                 'join_date' => $employeeData['join_date'] ?? now()->toDateString(),
-                'basic_salary' => $employeeData['basic_salary'] ?? ($application->offered_salary ?? 8000000.00),
+                'basic_salary' => $employeeData['basic_salary'] ?? ($lockedApp->offered_salary ?? 8000000.00),
                 'status' => 'active',
             ]);
 
-            $application->update([
+            $lockedApp->update([
                 'stage' => 'hired',
                 'converted_employee_id' => $employee->id,
             ]);
+            $application->refresh();
 
             return $employee;
         });

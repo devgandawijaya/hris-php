@@ -46,12 +46,15 @@ class CompanyDashboardController extends Controller
         $activeEmployees = Employee::where('status', 'active')->count();
         $probationEmployees = Employee::where('employment_status', 'probation')->count();
 
-        // Presensi Hari Ini (Live Attendance)
+        // Presensi Hari Ini (Live Attendance - SQL aggregate)
         $today = now()->toDateString();
-        $todayAttendance = AttendanceRecord::where('date', $today)->get();
-        $presentCount = $todayAttendance->where('status', 'present')->count();
-        $lateCount = $todayAttendance->where('status', 'late')->count();
-        $onLeaveTodayCount = $todayAttendance->where('status', 'leave')->count();
+        $todayAttendance = AttendanceRecord::where('date', $today)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+        $presentCount = (int) ($todayAttendance['present'] ?? 0);
+        $lateCount = (int) ($todayAttendance['late'] ?? 0);
+        $onLeaveTodayCount = (int) ($todayAttendance['leave'] ?? 0);
         $notClockedInCount = max(0, $activeEmployees - ($presentCount + $lateCount + $onLeaveTodayCount));
 
         $recentAttendanceLogs = AttendanceRecord::where('date', $today)
@@ -74,7 +77,7 @@ class CompanyDashboardController extends Controller
             ->get();
 
         $pendingOvertimeOrders = OvertimeOrder::with('employee')
-            ->where('status', 'pending')
+            ->where('status', 'pending_approval')
             ->latest()
             ->take(5)
             ->get();
@@ -85,10 +88,10 @@ class CompanyDashboardController extends Controller
             ->take(5)
             ->get();
 
-        $totalPendingApprovals = $pendingLeaveRequests->count() 
-            + $pendingReimbursements->count() 
-            + $pendingOvertimeOrders->count() 
-            + $pendingLoans->count();
+        $totalPendingApprovals = LeaveRequest::where('status', 'pending')->count()
+            + Reimbursement::where('status', 'pending')->count()
+            + OvertimeOrder::where('status', 'pending_approval')->count()
+            + EmployeeLoan::where('status', 'pending')->count();
 
         // Departemen
         $departments = Department::withCount('employees')->get();
@@ -128,7 +131,8 @@ class CompanyDashboardController extends Controller
 
         // Agenda & Kalender HR Mendatang
         $upcomingHolidays = Holiday::where('date', '>=', $today)->orderBy('date')->take(3)->get();
-        $upcomingBirthdays = Employee::where('status', 'active')
+        $upcomingBirthdays = Employee::select(['id', 'first_name', 'last_name', 'birth_date', 'department_id'])
+            ->where('status', 'active')
             ->whereNotNull('birth_date')
             ->get()
             ->filter(fn($e) => $e->birth_date?->month === now()->month)

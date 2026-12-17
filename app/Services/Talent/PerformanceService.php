@@ -96,36 +96,40 @@ class PerformanceService
         $arg4 = null,
         $arg5 = null
     ): PerformanceReview {
-        if ($arg1 instanceof PerformanceCycle) {
-            $cycle = $arg1;
-            $employee = $arg2;
-            $manager = $arg3;
-            $rating = (float) $arg4;
-            $feedback = (string) $arg5;
+        return DB::transaction(function () use ($arg1, $arg2, $arg3, $arg4, $arg5) {
+            if ($arg1 instanceof PerformanceCycle) {
+                $cycle = $arg1;
+                $employee = $arg2;
+                $manager = $arg3;
+                $rating = (float) $arg4;
+                $feedback = (string) $arg5;
 
-            $review = PerformanceReview::where('tenant_id', $employee->tenant_id)
-                ->where('performance_cycle_id', $cycle->id)
-                ->where('employee_id', $employee->id)
-                ->first();
-        } else {
-            $review = $arg1;
-            $manager = $arg2;
-            $rating = (float) $arg3;
-            $feedback = (string) $arg4;
-        }
+                $review = PerformanceReview::firstOrNew([
+                    'tenant_id' => $employee->tenant_id,
+                    'performance_cycle_id' => $cycle->id,
+                    'employee_id' => $employee->id,
+                ]);
+            } else {
+                $review = $arg1;
+                $manager = $arg2;
+                $rating = (float) $arg3;
+                $feedback = (string) $arg4;
+            }
 
-        // Final score formula: 30% Self + 70% Manager (or 100% Manager if self rating is empty)
-        $selfRating = (float) ($review?->self_rating ?? $rating);
-        $finalScore = round(($selfRating * 0.30) + ($rating * 0.70), 2);
+            // Final score formula: 30% Self + 70% Manager (or 100% Manager if self rating is empty)
+            $selfRating = (float) ($review->self_rating ?? $rating);
+            $finalScore = round(($selfRating * 0.30) + ($rating * 0.70), 2);
 
-        $review->update([
-            'reviewer_id' => $manager->id,
-            'manager_rating' => $rating,
-            'manager_feedback' => $feedback,
-            'final_score' => $finalScore,
-            'status' => 'completed',
-        ]);
+            $review->fill([
+                'reviewer_id' => $manager->id,
+                'manager_rating' => $rating,
+                'manager_feedback' => $feedback,
+                'final_score' => $finalScore,
+                'status' => 'completed',
+            ]);
+            $review->save();
 
-        return $review->fresh();
+            return $review->fresh();
+        });
     }
 }

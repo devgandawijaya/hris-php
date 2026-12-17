@@ -19,6 +19,7 @@ use App\Services\Subscription\PlanGatingService;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 
@@ -135,14 +136,15 @@ class EmployeeController extends Controller
         $employee = DB::transaction(function () use ($validated, $tenantId, $company, $request) {
             $userId = null;
 
-            // Optionally create login account for Employee
+            // Optionally create login account for Employee with a secure random initial password
             if ($request->boolean('create_user_account')) {
+                $initialPassword = \Illuminate\Support\Str::password(16);
                 $user = User::firstOrCreate(
                     ['email' => $validated['email']],
                     [
                         'name' => trim(($validated['first_name'] ?? '') . ' ' . ($validated['last_name'] ?? '')),
                         'phone' => $validated['phone'] ?? null,
-                        'password' => Hash::make('Password123#'),
+                        'password' => Hash::make($initialPassword),
                         'active_tenant_id' => $tenantId,
                         'email_verified_at' => now(),
                     ]
@@ -156,8 +158,9 @@ class EmployeeController extends Controller
                 $userId = $user->id;
             }
 
+            $company = $this->tenantManager->requireCompany($tenantId);
             $validated['tenant_id'] = $tenantId;
-            $validated['company_id'] = $company?->id ?? 1;
+            $validated['company_id'] = $company->id;
             $validated['user_id'] = $userId;
             $validated['status'] = 'active';
 
@@ -224,8 +227,8 @@ class EmployeeController extends Controller
             'npwp' => 'nullable|string|max:30',
             'bpjs_tk_number' => 'nullable|string|max:30',
             'bpjs_kes_number' => 'nullable|string|max:30',
-            'department_id' => 'nullable|exists:departments,id',
-            'position_id' => 'nullable|exists:positions,id',
+            'department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')->where('tenant_id', $employee->tenant_id)],
+            'position_id' => ['nullable', 'integer', Rule::exists('positions', 'id')->where('tenant_id', $employee->tenant_id)],
             'employment_status' => 'required|in:pkwtt,pkwt,probation,internship',
             'join_date' => 'required|date',
             'end_date' => 'nullable|date',
@@ -236,7 +239,31 @@ class EmployeeController extends Controller
             'status' => 'required|in:active,suspended,resigned,terminated',
         ]);
 
+        $oldAudit = [
+            'basic_salary' => $employee->basic_salary,
+            'tax_ptkp_status' => $employee->tax_ptkp_status,
+            'bank_name' => $employee->bank_name,
+            'bank_account_last4' => $employee->bank_account_number ? substr($employee->bank_account_number, -4) : null,
+            'status' => $employee->status,
+        ];
+
         $employee->update($validated);
+
+        app(\App\Services\Security\AuditService::class)->log(
+            $employee->tenant_id,
+            auth()->id(),
+            'employee_updated',
+            Employee::class,
+            $employee->id,
+            $oldAudit,
+            [
+                'basic_salary' => $employee->basic_salary,
+                'tax_ptkp_status' => $employee->tax_ptkp_status,
+                'bank_name' => $employee->bank_name,
+                'bank_account_last4' => $employee->bank_account_number ? substr($employee->bank_account_number, -4) : null,
+                'status' => $employee->status,
+            ]
+        );
 
         return redirect()->route('company.employees.show', $employee->id)
             ->with('success', 'Data profil karyawan berhasil diperbarui.');
@@ -245,7 +272,18 @@ class EmployeeController extends Controller
     public function destroy(int $id): RedirectResponse
     {
         $employee = Employee::findOrFail($id);
+        $previousStatus = $employee->status;
         $employee->update(['status' => 'terminated']);
+
+        app(\App\Services\Security\AuditService::class)->log(
+            $employee->tenant_id,
+            auth()->id(),
+            'employee_terminated',
+            Employee::class,
+            $employee->id,
+            ['status' => $previousStatus],
+            ['status' => 'terminated']
+        );
 
         return redirect()->route('company.employees.index')
             ->with('success', "Status karyawan {$employee->full_name} berhasil dinonaktifkan / terminasi.");
@@ -288,12 +326,18 @@ class EmployeeController extends Controller
 
         $validated = $request->validate([
             'type' => 'required|in:promotion,demotion,transfer,status_change',
-            'to_department_id' => 'nullable|exists:departments,id',
-            'to_position_id' => 'nullable|exists:positions,id',
+            'to_department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')->where('tenant_id', $employee->tenant_id)],
+            'to_position_id' => ['nullable', 'integer', Rule::exists('positions', 'id')->where('tenant_id', $employee->tenant_id)],
             'to_salary' => 'nullable|numeric|min:0',
             'effective_date' => 'required|date',
             'notes' => 'nullable|string|max:1000',
         ]);
+
+        $oldMutationAudit = [
+            'department_id' => $employee->department_id,
+            'position_id' => $employee->position_id,
+            'basic_salary' => $employee->basic_salary,
+        ];
 
         DB::transaction(function () use ($employee, $validated) {
             EmployeeMutation::create([
@@ -318,6 +362,21 @@ class EmployeeController extends Controller
                 'basic_salary' => $validated['to_salary'] ?? $employee->basic_salary,
             ]);
         });
+
+        app(\App\Services\Security\AuditService::class)->log(
+            $employee->tenant_id,
+            auth()->id(),
+            'employee_mutated',
+            Employee::class,
+            $employee->id,
+            $oldMutationAudit,
+            [
+                'type' => $validated['type'],
+                'department_id' => $employee->department_id,
+                'position_id' => $employee->position_id,
+                'basic_salary' => $employee->basic_salary,
+            ]
+        );
 
         return back()->with('success', 'Mutasi / Promosi karier karyawan berhasil dicatat dan diterapkan.');
     }
@@ -470,7 +529,7 @@ class EmployeeController extends Controller
             $hops = 0;
             while ($cursor && $hops < 50) {
                 if ($cursor->id === $employee->id) {
-                    return back()->with('error', 'Penetapan atasan ditolak karena membentuk struktur pelaporan melingkar (circular hierarchy).');
+                    return back()->with('error', 'Penetapan atasan ditolak karena karyawan yang dipilih berada di bawah jalur pelaporan karyawan ini.');
                 }
                 $cursor = $cursor->reports_to_id ? Employee::find($cursor->reports_to_id) : null;
                 $hops++;

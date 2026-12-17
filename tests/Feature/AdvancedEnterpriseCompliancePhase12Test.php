@@ -315,7 +315,7 @@ class AdvancedEnterpriseCompliancePhase12Test extends TestCase
 
         $this->employeeBudi->refresh();
         $this->assertEquals('failed_terminated', $evaluation->decision);
-        $this->assertEquals('inactive', $this->employeeBudi->status);
+        $this->assertEquals('terminated', $this->employeeBudi->status);
         $this->assertNotNull($this->employeeBudi->end_date);
     }
 

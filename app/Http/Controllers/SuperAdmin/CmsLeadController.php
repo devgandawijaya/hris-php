@@ -60,6 +60,15 @@ class CmsLeadController extends Controller
         $lead->is_read = true;
         $lead->save();
 
-        return back()->with('success', "Prospek lead dari {$lead->name} ({$lead->company}) berhasil diperbarui ke status: {$lead->status}.");
+        $statusLabels = [
+            'new' => 'Baru',
+            'contacted' => 'Sudah Dihubungi',
+            'qualified' => 'Terkualifikasi',
+            'converted' => 'Terkonversi',
+            'closed' => 'Ditutup',
+        ];
+        $statusLabel = $statusLabels[$lead->status] ?? $lead->status;
+
+        return back()->with('success', "Prospek dari {$lead->name} ({$lead->company}) berhasil diperbarui ke status: {$statusLabel}.");
     }
 }

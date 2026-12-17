@@ -16,7 +16,8 @@ class PayslipController extends Controller
     public function show(Payroll $payroll): View
     {
         $payroll->load(['payrollPeriod', 'employee.department', 'employee.position', 'employee.company']);
-        $company = $payroll->employee->company;
+        abort_if(!$payroll->employee, 404, 'Data karyawan untuk slip gaji ini tidak ditemukan.');
+        $company = $payroll->employee->company ?? $this->tenantManager->requireCompany($payroll->tenant_id);
         $breakdown = $payroll->breakdown ?? [];
 
         return view('company.payroll.payslip', compact('payroll', 'company', 'breakdown'));
@@ -25,12 +26,16 @@ class PayslipController extends Controller
     public function employeePayslip(Payroll $payroll): View
     {
         $user = Auth::user();
-        if ($payroll->employee->user_id !== $user->id) {
-            abort(403, 'Akses ditolak. Anda hanya dapat melihat slip gaji milik sendiri.');
+        if (!$payroll->employee || (int) $payroll->employee->user_id !== (int) $user->id) {
+            abort(403, 'Akses ditolak. Anda hanya dapat melihat slip gaji milik Anda sendiri.');
+        }
+
+        if ($payroll->status === 'draft') {
+            abort(403, 'Slip gaji untuk periode ini masih dalam tahap penyusunan dan belum tersedia untuk diunduh.');
         }
 
         $payroll->load(['payrollPeriod', 'employee.department', 'employee.position', 'employee.company']);
-        $company = $payroll->employee->company;
+        $company = $payroll->employee->company ?? $this->tenantManager->requireCompany($payroll->tenant_id);
         $breakdown = $payroll->breakdown ?? [];
 
         return view('company.payroll.payslip', compact('payroll', 'company', 'breakdown'));

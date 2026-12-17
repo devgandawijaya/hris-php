@@ -5,6 +5,7 @@ namespace App\Services\Financial;
 use App\Models\EsopGrant;
 use App\Models\Employee;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Illuminate\Support\Str;
 
@@ -24,6 +25,14 @@ class EsopVestingService
     ): EsopGrant {
         if ($totalShares <= 0) {
             throw new InvalidArgumentException('Jumlah lembar saham yang diberikan harus lebih dari 0.');
+        }
+
+        if ($vestingYears <= 0) {
+            throw new InvalidArgumentException('Durasi jadwal vesting minimal 1 tahun.');
+        }
+
+        if ($cliffMonths < 0 || $cliffMonths > ($vestingYears * 12)) {
+            throw new InvalidArgumentException('Durasi cliff tidak boleh melebihi total durasi vesting.');
         }
 
         $grantNumber = 'ESOP-' . date('Y') . '-' . strtoupper(Str::random(6));
@@ -51,6 +60,10 @@ class EsopVestingService
      */
     public function updateVestingProgress(EsopGrant $grant, Carbon|string|null $asOfDate = null): EsopGrant
     {
+        if (in_array($grant->status, ['cancelled', 'forfeited'], true)) {
+            throw new InvalidArgumentException('Hibah saham ESOP yang telah dibatalkan tidak dapat diperbarui progres vesting-nya.');
+        }
+
         $asOf = $asOfDate ? Carbon::parse($asOfDate)->startOfDay() : Carbon::today();
         $grantDate = Carbon::parse($grant->grant_date)->startOfDay();
 
@@ -60,8 +73,8 @@ class EsopVestingService
             return $grant;
         }
 
-        $elapsedMonths = $grantDate->diffInMonths($asOf);
-        $totalMonths = $grant->vesting_schedule_years * 12;
+        $elapsedMonths = (int) floor($grantDate->diffInMonths($asOf));
+        $totalMonths = max(1, (int) $grant->vesting_schedule_years * 12);
 
         if ($elapsedMonths < $grant->cliff_months) {
             // Before cliff: 0 vested
@@ -87,47 +100,60 @@ class EsopVestingService
     }
 
     /**
-     * Exercise vested options.
+     * Exercise vested options atomically with pessimistic locking.
      */
     public function exerciseOptions(EsopGrant $grant, int $sharesToExercise): array
     {
-        $availableToExercise = $grant->vested_shares_count - $grant->exercised_shares_count;
-
         if ($sharesToExercise <= 0) {
             throw new InvalidArgumentException('Jumlah saham yang akan dieksekusi harus lebih dari 0.');
         }
 
-        if ($sharesToExercise > $availableToExercise) {
-            throw new InvalidArgumentException(
-                sprintf('Tidak dapat mengeksekusi %d lembar saham. Saat ini hanya tersedia %d lembar saham yang sudah vesting.',
-                    $sharesToExercise,
-                    $availableToExercise
-                )
-            );
-        }
+        return DB::transaction(function () use ($grant, $sharesToExercise) {
+            /** @var EsopGrant $lockedGrant */
+            $lockedGrant = EsopGrant::withoutGlobalScopes()
+                ->whereKey($grant->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $grant->exercised_shares_count += $sharesToExercise;
+            if (in_array($lockedGrant->status, ['cancelled', 'forfeited'], true)) {
+                throw new InvalidArgumentException('Hibah saham ESOP yang telah dibatalkan tidak dapat dieksekusi.');
+            }
 
-        if ($grant->exercised_shares_count >= $grant->total_shares_granted) {
-            $grant->status = 'exercised';
-        }
+            $availableToExercise = $lockedGrant->vested_shares_count - $lockedGrant->exercised_shares_count;
 
-        $grant->save();
+            if ($sharesToExercise > $availableToExercise) {
+                throw new InvalidArgumentException(
+                    sprintf('Tidak dapat mengeksekusi %d lembar saham. Saat ini hanya tersedia %d lembar saham yang sudah vesting.',
+                        $sharesToExercise,
+                        $availableToExercise
+                    )
+                );
+            }
 
-        $totalExerciseCost = round($sharesToExercise * (float) $grant->strike_price_per_share, 2);
-        $totalFairValue = round($sharesToExercise * (float) $grant->fair_market_value, 2);
-        $intrinsicGain = round($totalFairValue - $totalExerciseCost, 2);
+            $lockedGrant->exercised_shares_count += $sharesToExercise;
 
-        return [
-            'grant_id' => $grant->id,
-            'shares_exercised' => $sharesToExercise,
-            'strike_price_per_share' => (float) $grant->strike_price_per_share,
-            'total_exercise_cost' => $totalExerciseCost,
-            'fair_market_value_per_share' => (float) $grant->fair_market_value,
-            'total_fair_value' => $totalFairValue,
-            'intrinsic_gain' => $intrinsicGain,
-            'remaining_exercisable_shares' => $grant->vested_shares_count - $grant->exercised_shares_count,
-            'grant_status' => $grant->status,
-        ];
+            if ($lockedGrant->exercised_shares_count >= $lockedGrant->total_shares_granted) {
+                $lockedGrant->status = 'exercised';
+            }
+
+            $lockedGrant->save();
+            $grant->refresh();
+
+            $totalExerciseCost = round($sharesToExercise * (float) $lockedGrant->strike_price_per_share, 2);
+            $totalFairValue = round($sharesToExercise * (float) $lockedGrant->fair_market_value, 2);
+            $intrinsicGain = round($totalFairValue - $totalExerciseCost, 2);
+
+            return [
+                'grant_id' => $lockedGrant->id,
+                'shares_exercised' => $sharesToExercise,
+                'strike_price_per_share' => (float) $lockedGrant->strike_price_per_share,
+                'total_exercise_cost' => $totalExerciseCost,
+                'fair_market_value_per_share' => (float) $lockedGrant->fair_market_value,
+                'total_fair_value' => $totalFairValue,
+                'intrinsic_gain' => $intrinsicGain,
+                'remaining_exercisable_shares' => $lockedGrant->vested_shares_count - $lockedGrant->exercised_shares_count,
+                'grant_status' => $lockedGrant->status,
+            ];
+        });
     }
 }

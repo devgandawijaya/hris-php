@@ -90,21 +90,18 @@ class SuccessionService
         $suggestions = [];
 
         foreach ($candidates as $candidate) {
-            // 1. Get latest performance score from Phase 4 reviews (default 75 if unreviewed)
+            // 1. Get latest finalized/completed performance score from Phase 4 reviews (default 75 if unreviewed)
             $latestReview = PerformanceReview::where('employee_id', $candidate->id)
-                ->where('status', 'finalized')
+                ->whereIn('status', ['completed', 'finalized'])
                 ->latest()
                 ->first();
 
-            $perfScore = $latestReview ? (float)$latestReview->final_score : 75.0;
+            $perfScore = $latestReview ? (float) $latestReview->final_score : 75.0;
 
-            // 2. Temporarily evaluate candidate's skills against target position
-            $originalPositionId = $candidate->position_id;
-            $candidate->position_id = $position->id;
-            $skillRes = $this->skillMatrixService->calculateEmployeeSkillGap($candidate);
-            $candidate->position_id = $originalPositionId; // restore
+            // 2. Evaluate candidate's skills explicitly against the target succession position
+            $skillRes = $this->skillMatrixService->calculateEmployeeSkillGap($candidate, $position);
 
-            $skillScore = (float)$skillRes['overall_match_percentage'];
+            $skillScore = (float) $skillRes['overall_match_percentage'];
 
             // 3. Combined Readiness Index: 60% Performance + 40% Skill Match
             $combinedScore = round((0.6 * $perfScore) + (0.4 * $skillScore), 1);

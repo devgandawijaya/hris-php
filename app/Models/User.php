@@ -21,7 +21,6 @@ class User extends Authenticatable
         'email_verified_at',
         'password',
         'phone',
-        'is_super_admin',
         'active_tenant_id',
     ];
 

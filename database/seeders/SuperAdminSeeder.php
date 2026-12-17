@@ -17,10 +17,13 @@ class SuperAdminSeeder extends Seeder
                 'name' => 'Super Administrator',
                 'password' => Hash::make('Password123#'),
                 'phone' => '+6281100000001',
-                'is_super_admin' => true,
                 'email_verified_at' => now(),
             ]
         );
+
+        if (!$superAdmin->is_super_admin) {
+            $superAdmin->forceFill(['is_super_admin' => true])->save();
+        }
 
         $superAdminRole = Role::where('slug', 'super-admin')->first();
         if ($superAdminRole) {

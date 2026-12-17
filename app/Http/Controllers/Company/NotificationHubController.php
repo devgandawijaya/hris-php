@@ -89,6 +89,6 @@ class NotificationHubController extends Controller
         $log = $this->notificationService->dispatch($template, $employee, $params, $request->user());
 
         $targetText = strtoupper($template->channel) . " ke {$log->recipient_name} ({$log->recipient_target})";
-        return back()->with('success', "Notifikasi pengujian berhasil dikirimkan via {$targetText}.");
+        return back()->with('info', "Simulasi notifikasi pengujian {$targetText} berhasil dicatat di log internal (pengiriman eksternal memerlukan konfigurasi gateway aktif).");
     }
 }

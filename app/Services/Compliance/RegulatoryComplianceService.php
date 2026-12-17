@@ -174,7 +174,8 @@ class RegulatoryComplianceService
 
             $total = $p->bpjs_tk_employee + $p->bpjs_tk_employer;
 
-            fputcsv($output, [
+            if (!$emp) continue;
+            fputcsv($output, \App\Support\CsvSanitizer::row([
                 $emp->nik_ktp ?: "3201" . str_pad($emp->id, 12, '0', STR_PAD_LEFT),
                 $emp->bpjs_tk_number ?: "TK-" . str_pad($emp->id, 8, '0', STR_PAD_LEFT),
                 strtoupper($emp->full_name),
@@ -186,7 +187,7 @@ class RegulatoryComplianceService
                 number_format($jpTk, 2, '.', ''),
                 number_format($jpPer, 2, '.', ''),
                 number_format($total, 2, '.', ''),
-            ]);
+            ]));
         }
 
         rewind($output);
@@ -221,7 +222,8 @@ class RegulatoryComplianceService
             $emp = $p->employee;
             $total = $p->bpjs_kes_employee + $p->bpjs_kes_employer;
 
-            fputcsv($output, [
+            if (!$emp) continue;
+            fputcsv($output, \App\Support\CsvSanitizer::row([
                 $emp->nik_ktp ?: "3201" . str_pad($emp->id, 12, '0', STR_PAD_LEFT),
                 $emp->bpjs_kes_number ?: "KES-" . str_pad($emp->id, 8, '0', STR_PAD_LEFT),
                 strtoupper($emp->full_name),
@@ -229,7 +231,7 @@ class RegulatoryComplianceService
                 number_format($p->bpjs_kes_employer, 2, '.', ''),
                 number_format($p->bpjs_kes_employee, 2, '.', ''),
                 number_format($total, 2, '.', ''),
-            ]);
+            ]));
         }
 
         rewind($output);

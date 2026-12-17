@@ -30,7 +30,9 @@ class DigitalContractService
         $typeUpper = strtoupper($type);
         $contractNumber = "{$seq}/HRD-{$typeUpper}/{$monthRoman}/{$year}";
 
-        $contractBody = $data['contract_body'] ?? $this->generateStandardClauses($employee, $type, $startDate, $endDate, $wage);
+        $contractBody = !empty($data['contract_body'])
+            ? $this->sanitizeContractHtml($data['contract_body'])
+            : $this->generateStandardClauses($employee, $type, $startDate, $endDate, $wage);
 
         $contract = new EmploymentContract();
         $contract->tenant_id = $employee->tenant_id;
@@ -96,6 +98,9 @@ class DigitalContractService
                 $contract->employee_signed_at->toIso8601String(),
                 $contract->company_signed_at->toIso8601String(),
                 $contract->monthly_wage,
+                hash('sha256', (string) $contract->contract_body),
+                hash('sha256', (string) $contract->employee_signature),
+                hash('sha256', (string) $contract->company_signature),
             ]);
 
             $contract->signed_hash = hash('sha256', $payload);
@@ -104,7 +109,19 @@ class DigitalContractService
     }
 
     /**
-     * Generate standard statutory contract clauses in Indonesian.
+     * Strip dangerous HTML tags, event handlers, and javascript: URIs from custom contract HTML.
+     */
+    protected function sanitizeContractHtml(string $html): string
+    {
+        $clean = strip_tags($html, '<h1><h2><h3><h4><h5><p><br><strong><b><em><i><u><ul><ol><li><table><thead><tbody><tr><th><td><hr>');
+        $clean = preg_replace('/\son[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $clean) ?? $clean;
+        $clean = preg_replace('/javascript\s*:/i', '', $clean) ?? $clean;
+
+        return $clean;
+    }
+
+    /**
+     * Generate standard statutory contract clauses in Indonesian (XSS-escaped).
      */
     public function generateStandardClauses(Employee $employee, string $type, Carbon $start, ?Carbon $end, float $wage): string
     {
@@ -112,17 +129,22 @@ class DigitalContractService
         $typeTitle = $type === 'pkwtt' ? 'Perjanjian Kerja Waktu Tidak Tertentu (PKWTT)' : 'Perjanjian Kerja Waktu Tertentu (PKWT)';
         $formattedWage = number_format($wage, 0, ',', '.');
 
+        $safeName = e($employee->full_name);
+        $safeNik = e($employee->nik_ktp ?? '-');
+        $safePosition = e($employee->position?->title ?? '-');
+        $safeDepartment = e($employee->department?->name ?? '-');
+
         return <<<HTML
 <h3>PERJANJIAN KERJA {$typeTitle}</h3>
 <p>Pada hari ini, disepakati perjanjian kerja antara Perusahaan (Pihak Pertama) dan Pegawai (Pihak Kedua):</p>
-<p><strong>Nama Pegawai:</strong> {$employee->full_name}<br><strong>NIK KTP:</strong> {$employee->nik_ktp}<br><strong>Jabatan:</strong> {$employee->position?->title}</p>
+<p><strong>Nama Pegawai:</strong> {$safeName}<br><strong>NIK KTP:</strong> {$safeNik}<br><strong>Jabatan:</strong> {$safePosition}</p>
 <h4>PASAL 1: TUGAS DAN PENEMPATAN</h4>
-<p>Pihak Pertama mempekerjakan Pihak Kedua pada unit kerja {$employee->department?->name} dengan kewajiban mematuhi seluruh Standard Operating Procedure (SOP) dan Kode Etik Perusahaan.</p>
+<p>Pihak Pertama mempekerjakan Pihak Kedua pada unit kerja {$safeDepartment} dengan kewajiban mematuhi seluruh Standard Operating Procedure (SOP) dan Kode Etik Perusahaan.</p>
 <h4>PASAL 2: JANGKA WAKTU PERJANJIAN</h4>
 <p>Perjanjian ini berlaku {$durationText} sesuai dengan ketentuan PP No. 35 Tahun 2021.</p>
 <h4>PASAL 3: UPAH DAN JAMINAN SOSIAL</h4>
 <p>Pihak Kedua berhak menerima upah pokok sebesar Rp {$formattedWage} per bulan, serta diikutsertakan dalam program jaminan sosial BPJS Ketenagakerjaan dan BPJS Kesehatan.</p>
-<h4>PASAL 4: KERAHASIAAN INFORMASI & INTEGRITAS DATA</h4>
+<h4>PASAL 4: KERAHASIAAN INFORMASI &amp; INTEGRITAS DATA</h4>
 <p>Pihak Kedua wajib menjaga kerahasiaan data perusahaan, kode sumber, rahasia dagang, serta data pribadi pengguna sesuai UU No. 27 Tahun 2022 tentang Perlindungan Data Pribadi dan UU ITE.</p>
 HTML;
     }

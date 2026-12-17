@@ -122,9 +122,9 @@ class Appraisal360Controller extends Controller
         $this->appraisalService->completePip($pip, $validated['status'], $validated['final_evaluation'] ?? null);
 
         $statusText = match ($validated['status']) {
-            'passed' => 'LULUS (Passed)',
-            'failed' => 'TIDAK LULUS (Failed) — Siap ditindaklanjuti ke terminasi / demosi',
-            'extended' => 'DIPERPANJANG (Extended)',
+            'passed' => 'Lulus',
+            'failed' => 'Tidak Lulus — Siap ditindaklanjuti ke terminasi / demosi',
+            'extended' => 'Diperpanjang',
         };
 
         return back()->with('success', "Status evaluasi PIP berhasil diperbarui menjadi: {$statusText}.");

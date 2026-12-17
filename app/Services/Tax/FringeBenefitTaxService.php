@@ -5,14 +5,15 @@ namespace App\Services\Tax;
 use App\Models\Company;
 use App\Models\Employee;
 use App\Models\FringeBenefit;
+use Illuminate\Support\Facades\DB;
 
 class FringeBenefitTaxService
 {
     /**
-     * Standard Non-Taxable Thresholds pursuant to PMK No. 66/2023.
+     * Standard Non-Taxable Thresholds pursuant to PMK No. 66/2023 (annual accumulation per employee).
      */
     public const THRESHOLDS = [
-        'groceries_vouchers' => 3000000.00,       // Bingkisan makanan/minuman non-hari raya: bebas s/d Rp 3 jt/bln
+        'groceries_vouchers' => 3000000.00,       // Bingkisan makanan/minuman non-hari raya: bebas s/d Rp 3 jt/tahun
         'housing_apartment_rental' => 0.00,       // Tempat tinggal non-daerah tertentu: objek penuh jika dibayar korporat
         'company_car_facility' => 0.00,           // Kendaraan dinas direksi/manajemen
         'club_membership' => 0.00,                // Keanggotaan klub olahraga/golf
@@ -21,32 +22,44 @@ class FringeBenefitTaxService
     ];
 
     /**
-     * Record a fringe benefit and compute taxable natura value.
+     * Record a fringe benefit and compute taxable natura value using accumulated annual threshold per employee.
      */
     public function recordBenefit(Company $company, Employee $employee, array $data): FringeBenefit
     {
-        $benefitType = $data['benefit_type'] ?? 'other';
-        $grossMarketValue = (float) ($data['gross_market_value'] ?? 0);
-        $threshold = (float) ($data['non_taxable_threshold'] ?? (self::THRESHOLDS[$benefitType] ?? 0.00));
+        return DB::transaction(function () use ($company, $employee, $data) {
+            $benefitType = $data['benefit_type'] ?? 'other';
+            $taxYear = (int) ($data['tax_year'] ?? date('Y'));
+            $grossMarketValue = max(0.00, (float) ($data['gross_market_value'] ?? 0));
+            $annualThreshold = (float) ($data['non_taxable_threshold'] ?? (self::THRESHOLDS[$benefitType] ?? 0.00));
 
-        // Taxable Natura = max(0, Gross Market Value - Non-Taxable Threshold)
-        $taxableNaturaValue = max(0.00, $grossMarketValue - $threshold);
-        $isTaxable = $taxableNaturaValue > 0;
+            // Accumulate prior non-taxable value consumed by this employee in the same tax year & benefit type
+            $priorGrossInYear = (float) FringeBenefit::where('tenant_id', $company->tenant_id)
+                ->where('employee_id', $employee->id)
+                ->where('tax_year', $taxYear)
+                ->where('benefit_type', $benefitType)
+                ->lockForUpdate()
+                ->sum('gross_market_value');
 
-        return FringeBenefit::create([
-            'tenant_id' => $company->tenant_id,
-            'company_id' => $company->id,
-            'employee_id' => $employee->id,
-            'tax_year' => (int) ($data['tax_year'] ?? date('Y')),
-            'period_month' => (int) ($data['period_month'] ?? date('n')),
-            'benefit_type' => $benefitType,
-            'description' => $data['description'],
-            'gross_market_value' => $grossMarketValue,
-            'non_taxable_threshold' => $threshold,
-            'taxable_natura_value' => $taxableNaturaValue,
-            'is_taxable_object' => $isTaxable,
-            'fiscal_notes' => $data['fiscal_notes'] ?? 'Dihitung berdasarkan batasan PMK No. 66/2023 Pasal 3-6.',
-        ]);
+            $remainingThreshold = max(0.00, $annualThreshold - $priorGrossInYear);
+            $effectiveNonTaxable = min($grossMarketValue, $remainingThreshold);
+            $taxableNaturaValue = max(0.00, round($grossMarketValue - $effectiveNonTaxable, 2));
+            $isTaxable = $taxableNaturaValue > 0;
+
+            return FringeBenefit::create([
+                'tenant_id' => $company->tenant_id,
+                'company_id' => $company->id,
+                'employee_id' => $employee->id,
+                'tax_year' => $taxYear,
+                'period_month' => (int) ($data['period_month'] ?? date('n')),
+                'benefit_type' => $benefitType,
+                'description' => $data['description'],
+                'gross_market_value' => $grossMarketValue,
+                'non_taxable_threshold' => $effectiveNonTaxable,
+                'taxable_natura_value' => $taxableNaturaValue,
+                'is_taxable_object' => $isTaxable,
+                'fiscal_notes' => $data['fiscal_notes'] ?? 'Dihitung berdasarkan akumulasi ambang batas tahunan PMK No. 66/2023 Pasal 3-6.',
+            ]);
+        });
     }
 
     /**

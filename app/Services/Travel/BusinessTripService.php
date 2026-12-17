@@ -11,6 +11,7 @@ use App\Models\Employee;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 class BusinessTripService
 {
@@ -90,29 +91,41 @@ class BusinessTripService
      */
     public function processApproval(BusinessTripOrder $order, User $approver, bool $approved, ?string $reason = null): BusinessTripOrder
     {
-        if ($approved) {
-            $order->status = 'approved';
-            $order->approved_by = $approver->id;
-            $order->approved_at = now();
-            $order->rejection_reason = null;
+        return DB::transaction(function () use ($order, $approver, $approved, $reason) {
+            /** @var BusinessTripOrder $lockedOrder */
+            $lockedOrder = BusinessTripOrder::withoutGlobalScopes()
+                ->whereKey($order->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            // Auto-approve advance up to estimated budget if exists
-            foreach ($order->advances as $advance) {
-                if ($advance->status === 'pending') {
-                    $advance->amount_approved = $advance->amount_requested;
-                    $advance->status = 'approved';
-                    $advance->save();
-                }
+            if ($lockedOrder->status !== 'submitted') {
+                throw new InvalidArgumentException('Hanya pengajuan SPPD berstatus diajukan yang dapat disetujui atau ditolak.');
             }
-        } else {
-            $order->status = 'rejected';
-            $order->approved_by = $approver->id;
-            $order->approved_at = now();
-            $order->rejection_reason = $reason ?? 'Tidak disetujui atasan.';
-        }
 
-        $order->save();
-        return $order;
+            if ($approved) {
+                $lockedOrder->status = 'approved';
+                $lockedOrder->approved_by = $approver->id;
+                $lockedOrder->approved_at = now();
+                $lockedOrder->rejection_reason = null;
+
+                foreach ($lockedOrder->advances()->lockForUpdate()->get() as $advance) {
+                    if ($advance->status === 'pending') {
+                        $advance->amount_approved = $advance->amount_requested;
+                        $advance->status = 'approved';
+                        $advance->save();
+                    }
+                }
+            } else {
+                $lockedOrder->status = 'rejected';
+                $lockedOrder->approved_by = $approver->id;
+                $lockedOrder->approved_at = now();
+                $lockedOrder->rejection_reason = $reason ?? 'Tidak disetujui atasan.';
+            }
+
+            $lockedOrder->save();
+            $order->refresh();
+            return $order;
+        });
     }
 
     /**
@@ -120,18 +133,36 @@ class BusinessTripService
      */
     public function disburseAdvance(BusinessTripAdvance $advance, User $financeUser, ?string $transferRef = null): BusinessTripAdvance
     {
-        $advance->status = 'disbursed';
-        $advance->transfer_reference = $transferRef ?? 'TRF-' . strtoupper(bin2hex(random_bytes(4)));
-        $advance->disbursed_at = now();
-        $advance->disbursed_by = $financeUser->id;
-        $advance->save();
+        return DB::transaction(function () use ($advance, $financeUser, $transferRef) {
+            /** @var BusinessTripAdvance $lockedAdvance */
+            $lockedAdvance = BusinessTripAdvance::withoutGlobalScopes()
+                ->whereKey($advance->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($advance->businessTripOrder->status === 'approved') {
-            $advance->businessTripOrder->status = 'ongoing';
-            $advance->businessTripOrder->save();
-        }
+            if ($lockedAdvance->status !== 'approved') {
+                throw new InvalidArgumentException('Uang muka perjalanan dinas hanya dapat dicairkan jika sudah berstatus disetujui dan belum dicairkan.');
+            }
 
-        return $advance;
+            $lockedAdvance->status = 'disbursed';
+            $lockedAdvance->transfer_reference = $transferRef ?? 'TRF-' . strtoupper(bin2hex(random_bytes(4)));
+            $lockedAdvance->disbursed_at = now();
+            $lockedAdvance->disbursed_by = $financeUser->id;
+            $lockedAdvance->save();
+
+            $tripOrder = BusinessTripOrder::withoutGlobalScopes()
+                ->whereKey($lockedAdvance->business_trip_order_id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($tripOrder && $tripOrder->status === 'approved') {
+                $tripOrder->status = 'ongoing';
+                $tripOrder->save();
+            }
+
+            $advance->refresh();
+            return $advance;
+        });
     }
 
     /**
@@ -139,6 +170,10 @@ class BusinessTripService
      */
     public function addExpense(BusinessTripOrder $order, array $data): BusinessTripExpense
     {
+        if (in_array($order->status, ['rejected', 'completed'], true)) {
+            throw new InvalidArgumentException('Biaya perjalanan tidak dapat ditambahkan pada SPPD yang sudah ditolak atau selesai.');
+        }
+
         return BusinessTripExpense::create([
             'tenant_id' => $order->tenant_id,
             'business_trip_order_id' => $order->id,
@@ -156,35 +191,48 @@ class BusinessTripService
      */
     public function finalizeSettlement(BusinessTripOrder $order, User $auditor, ?string $notes = null): BusinessTripSettlement
     {
-        $totalAdvance = (float) $order->advances()
-            ->whereIn('status', ['approved', 'disbursed'])
-            ->sum('amount_approved');
+        return DB::transaction(function () use ($order, $auditor, $notes) {
+            /** @var BusinessTripOrder $lockedOrder */
+            $lockedOrder = BusinessTripOrder::withoutGlobalScopes()
+                ->whereKey($order->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $totalExpenses = (float) $order->expenses()
-            ->sum('amount');
+            if (!in_array($lockedOrder->status, ['approved', 'ongoing'], true)) {
+                throw new InvalidArgumentException('Penyelesaian (settlement) hanya dapat diproses untuk SPPD yang telah disetujui atau sedang berlangsung.');
+            }
 
-        $balance = $totalExpenses - $totalAdvance;
+            $totalAdvance = (float) $lockedOrder->advances()
+                ->where('status', 'disbursed')
+                ->sum('amount_approved');
 
-        $settlement = BusinessTripSettlement::updateOrCreate(
-            [
-                'tenant_id' => $order->tenant_id,
-                'business_trip_order_id' => $order->id,
-            ],
-            [
-                'total_advance' => $totalAdvance,
-                'total_expenses' => $totalExpenses,
-                'balance_amount' => $balance,
-                'status' => 'finalized',
-                'audited_by' => $auditor->id,
-                'audited_at' => now(),
-                'settled_at' => now(),
-                'notes' => $notes,
-            ]
-        );
+            $totalExpenses = (float) $lockedOrder->expenses()
+                ->sum('amount');
 
-        $order->status = 'completed';
-        $order->save();
+            $balance = $totalExpenses - $totalAdvance;
 
-        return $settlement;
+            $settlement = BusinessTripSettlement::updateOrCreate(
+                [
+                    'tenant_id' => $lockedOrder->tenant_id,
+                    'business_trip_order_id' => $lockedOrder->id,
+                ],
+                [
+                    'total_advance' => $totalAdvance,
+                    'total_expenses' => $totalExpenses,
+                    'balance_amount' => $balance,
+                    'status' => 'finalized',
+                    'audited_by' => $auditor->id,
+                    'audited_at' => now(),
+                    'settled_at' => now(),
+                    'notes' => $notes,
+                ]
+            );
+
+            $lockedOrder->status = 'completed';
+            $lockedOrder->save();
+            $order->refresh();
+
+            return $settlement;
+        });
     }
 }

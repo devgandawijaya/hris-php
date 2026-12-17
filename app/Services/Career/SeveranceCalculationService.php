@@ -26,11 +26,15 @@ class SeveranceCalculationService
         int $remainingLeaveDays = 0,
         float $separationPay = 0
     ): array {
-        $joinDate = Carbon::parse($employee->join_date);
-        $termDate = Carbon::parse($terminationDate);
+        $joinDate = Carbon::parse($employee->join_date)->startOfDay();
+        $termDate = Carbon::parse($terminationDate)->startOfDay();
+
+        if ($termDate->lt($joinDate)) {
+            throw new \InvalidArgumentException('Tanggal berakhir kerja (PHK) tidak boleh lebih awal dari tanggal bergabung karyawan.');
+        }
 
         // Calculate service duration
-        $totalMonths = (int) $joinDate->diffInMonths($termDate);
+        $totalMonths = (int) floor($joinDate->diffInMonths($termDate));
         $yearsOfService = (int) ($totalMonths / 12);
         $monthsOfService = (int) ($totalMonths % 12);
 
@@ -163,16 +167,29 @@ class SeveranceCalculationService
     }
 
     /**
-     * Mark severance payout as settled
+     * Mark severance payout as settled (idempotent & double-pay guarded).
      */
     public function markAsPaid(EmployeeTermination $termination): EmployeeTermination
     {
-        $termination->update([
-            'status' => 'paid',
-            'paid_at' => now(),
-        ]);
+        return DB::transaction(function () use ($termination) {
+            /** @var EmployeeTermination $locked */
+            $locked = EmployeeTermination::withoutGlobalScopes()
+                ->whereKey($termination->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        return $termination;
+            if ($locked->status === 'paid') {
+                throw new \InvalidArgumentException('Kompensasi pesangon ini sudah ditandai lunas sebelumnya.');
+            }
+
+            $locked->update([
+                'status' => 'paid',
+                'paid_at' => now(),
+            ]);
+
+            $termination->refresh();
+            return $termination;
+        });
     }
 }
 

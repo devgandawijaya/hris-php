@@ -38,9 +38,11 @@ class EnsureTenantAccess
         }
 
         $tenant = $this->tenantManager->getTenant();
+        $isSuperAdminImpersonating = $request->hasSession()
+            && $request->session()->has('impersonator_super_admin_id');
 
-        // Super Admin bypasses tenant membership & IP whitelist check
-        if ($user && $user->is_super_admin) {
+        // Super Admin (direct or impersonating) bypasses tenant membership, suspension & IP whitelist lockout
+        if (($user && $user->is_super_admin) || $isSuperAdminImpersonating) {
             return $next($request);
         }
 
@@ -64,7 +66,12 @@ class EnsureTenantAccess
             && !$request->routeIs('company.billing.*')
             && !$request->routeIs('company.payment-gateway.*')
         ) {
-            return redirect()->route('company.billing.index')->with('warning', 'Masa aktif langganan perusahaan telah berakhir. Silakan lakukan perpanjangan.');
+            if ($user && $user->hasManagementAccess($tenant->id)) {
+                return redirect()->route('company.billing.index')
+                    ->with('warning', 'Masa aktif langganan perusahaan telah berakhir. Silakan lakukan perpanjangan paket untuk melanjutkan.');
+            }
+
+            abort(403, 'Masa aktif langganan perusahaan Anda telah berakhir. Silakan hubungi administrator HR atau pemilik perusahaan untuk melakukan perpanjangan.');
         }
 
         return $next($request);

@@ -113,7 +113,7 @@ class ThrCalculationService
         $calculation = $this->computeStatutoryThr($employee, $taxYear, $religiousHolidayType, $holidayDate, $actualPaymentDate);
 
         if (!$calculation['is_eligible']) {
-            throw new InvalidArgumentException('Employee is not eligible for statutory THR (masa kerja < 1 bulan).');
+            throw new InvalidArgumentException('Karyawan belum memenuhi syarat penerima THR statutori karena masa kerja masih kurang dari 1 bulan.');
         }
 
         return ThrDisbursement::updateOrCreate(

@@ -56,8 +56,12 @@ class ThrController extends Controller
 
     public function markPaid(ThrRecord $thrRecord): RedirectResponse
     {
+        if ($thrRecord->status === 'paid') {
+            return back()->with('warning', 'Pembayaran THR ini sudah berstatus lunas sebelumnya.');
+        }
+
         $thrRecord->update(['status' => 'paid']);
-        return back()->with('success', 'Status pembayaran THR berhasil diperbarui menjadi Lunas (Paid).');
+        return back()->with('success', 'Status pembayaran THR berhasil diperbarui menjadi Lunas.');
     }
 }
 

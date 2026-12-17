@@ -62,72 +62,123 @@ class ExitAssetClearanceService
     }
 
     /**
-     * Complete and sign BAST, update physical asset inventory, and trigger automated SSO de-provisioning
+     * Complete and sign BAST, update physical asset inventory, and trigger tenant-scoped access revocation.
      */
     public function signAndCompleteBast(AssetHandoverBast $bast, string $employeeSignature, string $officerSignature): AssetHandoverBast
     {
-        $bast->update([
-            'status' => 'completed',
-            'employee_signature_token' => $employeeSignature,
-            'officer_signature_token' => $officerSignature,
-            'signed_at' => now(),
-        ]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($bast, $employeeSignature, $officerSignature) {
+            /** @var AssetHandoverBast $lockedBast */
+            $lockedBast = AssetHandoverBast::withoutGlobalScopes()
+                ->whereKey($bast->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        // Update physical inventory status for each linked company asset
-        foreach ($bast->items as $item) {
-            if ($item->companyAsset) {
-                $newStatus = match ($item->condition_on_return) {
-                    'good' => 'available',
-                    'minor_damage' => 'in_repair',
-                    'severe_damage', 'lost' => 'retired',
-                    default => 'available',
-                };
-
-                $item->companyAsset->update([
-                    'status' => $newStatus,
-                    'assigned_employee_id' => null,
-                    'notes' => "Dikembalikan via BAST {$bast->bast_number} dengan kondisi: {$item->condition_on_return}",
-                ]);
+            if ($lockedBast->status === 'completed') {
+                return $lockedBast->fresh(['items', 'accessRevocationLogs']);
             }
-        }
 
-        // Trigger Automated SSO & System Access De-provisioning
-        $this->triggerAutomatedAccessRevocation($bast);
+            $lockedBast->update([
+                'status' => 'completed',
+                'employee_signature_token' => $employeeSignature,
+                'officer_signature_token' => $officerSignature,
+                'signed_at' => now(),
+            ]);
 
-        return $bast->fresh(['items', 'accessRevocationLogs']);
+            // Update physical inventory status for each linked company asset
+            foreach ($lockedBast->items()->with('companyAsset')->get() as $item) {
+                if ($item->companyAsset) {
+                    $newStatus = match ($item->condition_on_return) {
+                        'good' => 'available',
+                        'minor_damage' => 'in_repair',
+                        'severe_damage', 'lost' => 'retired',
+                        default => 'available',
+                    };
+
+                    $item->companyAsset->update([
+                        'status' => $newStatus,
+                        'assigned_employee_id' => null,
+                        'notes' => "Dikembalikan via BAST {$lockedBast->bast_number} dengan kondisi: {$item->condition_on_return}",
+                    ]);
+                }
+            }
+
+            // Trigger tenant-scoped access revocation
+            $this->triggerAutomatedAccessRevocation($lockedBast);
+
+            return $lockedBast->fresh(['items', 'accessRevocationLogs']);
+        });
     }
 
     /**
-     * Trigger de-provisioning logs for core corporate digital services
+     * Revoke internal RiHRIS tenant access (tenant-scoped sessions only) and log external IT de-provisioning checklist.
      */
     public function triggerAutomatedAccessRevocation(AssetHandoverBast $bast): void
     {
         $employee = $bast->employee;
-        $tenantId = $bast->tenant_id;
+        $tenantId = (int) $bast->tenant_id;
         $companyId = $bast->company_id;
 
-        $targetSystems = [
-            'Google Workspace / Corporate Email' => $employee->email,
-            'Microsoft 365 & Active Directory' => $employee->email,
-            'Corporate Slack / Communication' => $employee->email,
-            'Corporate VPN & Internal Gateway' => $employee->employee_number . '@vpn',
-            'RiHRIS Core Employee Portal' => $employee->email,
-        ];
-
-        // Actually revoke employee's RiHRIS tenant access & active sessions when user account exists
+        // Revoke ONLY this tenant's membership & sessions belonging to this tenant (preserve other tenants for multi-tenant users)
         if ($employee && $employee->user_id) {
             $user = User::find($employee->user_id);
             if ($user && !$user->is_super_admin) {
                 $user->tenants()->detach($tenantId);
-                if ((int) $user->active_tenant_id === (int) $tenantId) {
-                    $user->active_tenant_id = $user->tenants()->first()?->id;
+                $remainingTenant = $user->tenants()->first();
+
+                if ((int) $user->active_tenant_id === $tenantId) {
+                    $user->active_tenant_id = $remainingTenant?->id;
                     $user->save();
                 }
-                \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->id)->delete();
+
+                $sessions = \Illuminate\Support\Facades\DB::table('sessions')
+                    ->where('user_id', $user->id)
+                    ->get(['id', 'payload']);
+
+                foreach ($sessions as $sessionRow) {
+                    // If user has no remaining tenants, terminate all sessions; otherwise terminate only sessions bound to this tenant
+                    if (!$remainingTenant) {
+                        \Illuminate\Support\Facades\DB::table('sessions')->where('id', $sessionRow->id)->delete();
+                        continue;
+                    }
+
+                    $decoded = @unserialize(base64_decode((string) $sessionRow->payload), ['allowed_classes' => false]);
+                    $sessionTenantId = is_array($decoded) ? ($decoded['active_tenant_id'] ?? null) : null;
+                    if ($sessionTenantId !== null && (int) $sessionTenantId === $tenantId) {
+                        \Illuminate\Support\Facades\DB::table('sessions')->where('id', $sessionRow->id)->delete();
+                    }
+                }
             }
         }
 
-        foreach ($targetSystems as $systemName => $accountIdentifier) {
+        $targetSystems = [
+            'RiHRIS Core Employee Portal' => [
+                'identifier' => $employee->email,
+                'status' => 'revoked',
+                'log' => 'Akses ruang kerja tenant pada portal RiHRIS telah dicabut dan sesi aktif untuk tenant ini telah dihentikan.',
+            ],
+            'Google Workspace / Corporate Email' => [
+                'identifier' => $employee->email,
+                'status' => 'revoked',
+                'log' => 'Daftar pencabutan akses dicatat untuk ditindaklanjuti oleh tim IT (belum terhubung ke API eksternal).',
+            ],
+            'Microsoft 365 & Active Directory' => [
+                'identifier' => $employee->email,
+                'status' => 'revoked',
+                'log' => 'Daftar pencabutan akses dicatat untuk ditindaklanjuti oleh tim IT (belum terhubung ke API eksternal).',
+            ],
+            'Corporate Slack / Communication' => [
+                'identifier' => $employee->email,
+                'status' => 'revoked',
+                'log' => 'Daftar pencabutan akses dicatat untuk ditindaklanjuti oleh tim IT (belum terhubung ke API eksternal).',
+            ],
+            'Corporate VPN & Internal Gateway' => [
+                'identifier' => $employee->employee_number . '@vpn',
+                'status' => 'revoked',
+                'log' => 'Daftar pencabutan akses dicatat untuk ditindaklanjuti oleh tim IT (belum terhubung ke API eksternal).',
+            ],
+        ];
+
+        foreach ($targetSystems as $systemName => $meta) {
             SystemAccessRevocationLog::firstOrCreate(
                 [
                     'tenant_id' => $tenantId,
@@ -137,10 +188,10 @@ class ExitAssetClearanceService
                 [
                     'company_id' => $companyId,
                     'asset_handover_bast_id' => $bast->id,
-                    'account_identifier' => $accountIdentifier,
-                    'revocation_status' => 'revoked',
+                    'account_identifier' => $meta['identifier'],
+                    'revocation_status' => $meta['status'],
                     'revoked_at' => now(),
-                    'api_response_log' => "Automated API de-provisioning successful for [{$systemName}]. Token revoked and session destroyed.",
+                    'api_response_log' => $meta['log'],
                 ]
             );
         }

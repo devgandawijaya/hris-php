@@ -22,7 +22,7 @@ class ErgonomicStressController extends Controller
     public function index(Request $request): View
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $assessments = ErgonomicAssessment::with(['department', 'employee'])
             ->where('company_id', $company->id)
@@ -57,7 +57,7 @@ class ErgonomicStressController extends Controller
     public function storeErgonomic(Request $request): RedirectResponse
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $validated = $request->validate([
             'workstation_type' => 'required|string|max:100',

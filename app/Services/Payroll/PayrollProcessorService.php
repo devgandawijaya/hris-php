@@ -16,6 +16,7 @@ use App\Services\Compliance\BpjsCalculator;
 use App\Services\Compliance\OvertimeCalculator;
 use App\Services\Compliance\Pph21TerCalculator;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 class PayrollProcessorService
 {
@@ -34,35 +35,56 @@ class PayrollProcessorService
     public function processPeriod(PayrollPeriod $period, ?array $employeeIds = null): array
     {
         return DB::transaction(function () use ($period, $employeeIds) {
+            /** @var PayrollPeriod $lockedPeriod */
+            $lockedPeriod = PayrollPeriod::withoutGlobalScopes()
+                ->whereKey($period->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (in_array($lockedPeriod->status, ['approved', 'paid'], true)) {
+                throw new InvalidArgumentException('Periode penggajian yang sudah disetujui atau dibayarkan tidak dapat diproses ulang.');
+            }
+
             $query = Employee::query()
-                ->where('tenant_id', $period->tenant_id)
+                ->where('tenant_id', $lockedPeriod->tenant_id)
                 ->where('status', 'active');
 
             if (!empty($employeeIds)) {
                 $query->whereIn('id', $employeeIds);
             }
 
-            $employees = $query->with(['salaryComponents.salaryComponent'])->get();
+            $employees = $query->with(['salaryComponents' => fn ($q) => $q->where('is_active', true)->with('salaryComponent')])->get();
+            $companySettingsByCompany = CompanySetting::withoutGlobalScopes()
+                ->where('tenant_id', $lockedPeriod->tenant_id)
+                ->get()
+                ->keyBy('company_id');
+            $fallbackCompanySetting = $companySettingsByCompany->first();
+
             $processedCount = 0;
             $totalGross = 0;
             $totalNet = 0;
             $totalTax = 0;
 
             foreach ($employees as $employee) {
-                $payroll = $this->calculateEmployeePayroll($period, $employee);
+                $setting = ($employee->company_id && $companySettingsByCompany->has($employee->company_id))
+                    ? $companySettingsByCompany->get($employee->company_id)
+                    : $fallbackCompanySetting;
+                $payroll = $this->calculateEmployeePayroll($lockedPeriod, $employee, $setting);
                 $processedCount++;
                 $totalGross += (float) $payroll->gross_salary;
                 $totalNet += (float) $payroll->take_home_pay;
                 $totalTax += (float) $payroll->pph21_tax;
             }
 
-            $period->update([
+            $lockedPeriod->update([
                 'status' => 'processed',
             ]);
 
+            $period->refresh();
+
             return [
-                'period_id' => $period->id,
-                'period_name' => $period->name,
+                'period_id' => $lockedPeriod->id,
+                'period_name' => $lockedPeriod->name,
                 'processed_employees' => $processedCount,
                 'total_gross' => round($totalGross, 2),
                 'total_net' => round($totalNet, 2),
@@ -74,15 +96,19 @@ class PayrollProcessorService
     /**
      * Calculate and persist payroll for a single employee in a period.
      */
-    public function calculateEmployeePayroll(PayrollPeriod $period, Employee $employee): Payroll
+    public function calculateEmployeePayroll(PayrollPeriod $period, Employee $employee, ?CompanySetting $preloadedCompanySetting = null): Payroll
     {
         $basicSalary = (float) $employee->basic_salary;
 
-        // 1. Fetch active salary components
-        $components = $employee->salaryComponents()
-            ->where('is_active', true)
-            ->with('salaryComponent')
-            ->get();
+        // 1. Reuse eager-loaded active salary components when available to prevent N+1 queries
+        if ($employee->relationLoaded('salaryComponents')) {
+            $components = $employee->salaryComponents->filter(fn ($c) => (bool) $c->is_active);
+        } else {
+            $components = $employee->salaryComponents()
+                ->where('is_active', true)
+                ->with('salaryComponent')
+                ->get();
+        }
 
         $fixedAllowancesTotal = 0;
         $variableAllowancesTotal = 0;
@@ -92,6 +118,9 @@ class PayrollProcessorService
 
         foreach ($components as $empComp) {
             $comp = $empComp->salaryComponent;
+            if (!$comp) {
+                continue;
+            }
             $amount = (float) $empComp->amount;
 
             if ($comp->type === 'allowance') {
@@ -128,7 +157,7 @@ class PayrollProcessorService
         $splOrders = OvertimeOrder::query()
             ->where('tenant_id', $period->tenant_id)
             ->where('employee_id', $employee->id)
-            ->where('status', 'verified')
+            ->whereIn('status', ['completed_verified', 'verified'])
             ->whereBetween('overtime_date', [$period->start_date->format('Y-m-d'), $period->end_date->format('Y-m-d')])
             ->get();
 
@@ -213,7 +242,7 @@ class PayrollProcessorService
             ->sum('taxable_natura_value');
 
         // 4. Base wage for BPJS (Gaji Pokok + Tunjangan Tetap) using CompanySetting if configured
-        $companySetting = CompanySetting::withoutGlobalScopes()
+        $companySetting = $preloadedCompanySetting ?? CompanySetting::withoutGlobalScopes()
             ->where('tenant_id', $period->tenant_id)
             ->when($employee->company_id, fn ($q) => $q->where('company_id', $employee->company_id))
             ->first();
@@ -339,8 +368,19 @@ class PayrollProcessorService
     public function approvePeriod(PayrollPeriod $period): void
     {
         DB::transaction(function () use ($period) {
-            $period->update(['status' => 'approved']);
-            $period->payrolls()->update(['status' => 'approved']);
+            /** @var PayrollPeriod $lockedPeriod */
+            $lockedPeriod = PayrollPeriod::withoutGlobalScopes()
+                ->whereKey($period->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedPeriod->status !== 'processed') {
+                throw new InvalidArgumentException('Hanya periode penggajian berstatus sudah diproses yang dapat disetujui.');
+            }
+
+            $lockedPeriod->update(['status' => 'approved']);
+            $lockedPeriod->payrolls()->update(['status' => 'approved']);
+            $period->refresh();
         });
     }
 
@@ -350,41 +390,59 @@ class PayrollProcessorService
     public function markAsPaid(PayrollPeriod $period): void
     {
         DB::transaction(function () use ($period) {
+            /** @var PayrollPeriod $lockedPeriod */
+            $lockedPeriod = PayrollPeriod::withoutGlobalScopes()
+                ->whereKey($period->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedPeriod->status !== 'approved') {
+                throw new InvalidArgumentException('Hanya periode penggajian yang sudah disetujui yang dapat ditandai sudah dibayarkan.');
+            }
+
             $now = now();
-            $period->update(['status' => 'paid']);
-            $period->payrolls()->update([
+            $lockedPeriod->update(['status' => 'paid']);
+            $lockedPeriod->payrolls()->update([
                 'status' => 'paid',
                 'paid_at' => $now,
             ]);
 
             // Mark reimbursements linked to payrolls in this period as paid
-            $payrollIds = $period->payrolls()->pluck('id');
+            $payrollIds = $lockedPeriod->payrolls()->pluck('id');
             Reimbursement::whereIn('payroll_id', $payrollIds)
+                ->where('status', '!=', 'paid')
                 ->update([
                     'status' => 'paid',
                     'paid_at' => $now,
                 ]);
 
-            // Mark loan installments linked to this payroll period as paid & update remaining balances
-            $linkedInstallments = LoanInstallment::where('payroll_period_id', $period->id)
+            // Mark loan installments linked to this payroll period as paid & update remaining_amount accurately
+            $linkedInstallments = LoanInstallment::where('payroll_period_id', $lockedPeriod->id)
                 ->where('status', 'pending')
-                ->with('loan')
+                ->lockForUpdate()
                 ->get();
 
             foreach ($linkedInstallments as $inst) {
                 $inst->update([
-                    'status' => 'paid',
+                    'status' => 'deducted_from_payroll',
                     'paid_at' => $now,
                 ]);
 
-                if ($inst->loan) {
-                    $newRemaining = max(0, (float) $inst->loan->remaining_balance - (float) $inst->amount);
-                    $inst->loan->update([
-                        'remaining_balance' => $newRemaining,
-                        'status' => $newRemaining <= 0 ? 'paid_off' : $inst->loan->status,
+                $loan = \App\Models\EmployeeLoan::withoutGlobalScopes()
+                    ->whereKey($inst->employee_loan_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($loan) {
+                    $newRemaining = max(0, round((float) $loan->remaining_amount - (float) $inst->amount, 2));
+                    $loan->update([
+                        'remaining_amount' => $newRemaining,
+                        'status' => $newRemaining <= 0 ? 'completed' : $loan->status,
                     ]);
                 }
             }
+
+            $period->refresh();
         });
     }
 }

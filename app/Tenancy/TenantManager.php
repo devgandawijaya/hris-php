@@ -76,5 +76,35 @@ class TenantManager
     {
         return $this->currentCompany;
     }
+
+    /**
+     * Resolve the primary company strictly scoped to the active (or specified) tenant.
+     */
+    public function resolveCompany(?int $tenantId = null): ?Company
+    {
+        $resolvedTenantId = $tenantId ?? $this->getActiveTenantId();
+        if (!$resolvedTenantId) {
+            return null;
+        }
+
+        if ($this->currentCompany && (int) $this->currentCompany->tenant_id === (int) $resolvedTenantId) {
+            return $this->currentCompany;
+        }
+
+        return Company::withoutGlobalScopes()
+            ->where('tenant_id', $resolvedTenantId)
+            ->first();
+    }
+
+    /**
+     * Resolve the primary company for the active tenant or abort with 404.
+     */
+    public function requireCompany(?int $tenantId = null): Company
+    {
+        $company = $this->resolveCompany($tenantId);
+        abort_if(!$company, 404, 'Data profil perusahaan untuk ruang kerja Anda belum tersedia. Silakan hubungi administrator.');
+
+        return $company;
+    }
 }
 

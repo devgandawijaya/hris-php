@@ -25,8 +25,9 @@ class Pph21TerCalculator
     {
         if ($grossMonthlyWage <= 0) {
             return [
-                'category' => 'A',
+                'category' => $this->getCategory($ptkpStatus),
                 'rate' => 0.0,
+                'effective_rate' => 0.0,
                 'tax' => 0.0,
             ];
         }

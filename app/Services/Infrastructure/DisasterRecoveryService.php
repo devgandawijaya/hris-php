@@ -10,7 +10,7 @@ use Carbon\Carbon;
 class DisasterRecoveryService
 {
     /**
-     * Get or create active multi-region Disaster Recovery configuration.
+     * Get or create active multi-region Disaster Recovery configuration without overwriting failover state.
      */
     public function getOrCreateConfig(
         Company $company,
@@ -19,7 +19,7 @@ class DisasterRecoveryService
         int $rpoMinutes = 5,
         int $rtoMinutes = 15
     ): DisasterRecoveryConfig {
-        return DisasterRecoveryConfig::updateOrCreate(
+        return DisasterRecoveryConfig::firstOrCreate(
             [
                 'tenant_id' => $company->tenant_id,
                 'company_id' => $company->id,
@@ -30,7 +30,7 @@ class DisasterRecoveryService
                 'replication_mode' => 'synchronous',
                 'rpo_target_minutes' => $rpoMinutes,
                 'rto_target_minutes' => $rtoMinutes,
-                'current_replication_lag_ms' => 85, // Healthy replication lag
+                'current_replication_lag_ms' => 85,
                 'health_status' => 'healthy',
                 'last_heartbeat_at' => Carbon::now(),
             ]
@@ -38,27 +38,41 @@ class DisasterRecoveryService
     }
 
     /**
-     * Execute a simulated Disaster Recovery drill run.
+     * Execute a simulated Disaster Recovery drill run and record honest RPO/RTO compliance status.
      */
     public function executeDrillRun(
         DisasterRecoveryConfig $config,
         string $scenarioType,
-        int $failoverDurationSeconds = 180, // 3 minutes failover
+        int $failoverDurationSeconds = 180,
         int $dataLossRecordsCount = 0,
         string $leadAuditorName = 'Tim Infrastruktur & SecOps Cloud'
     ): DisasterRecoveryDrillLog {
         $rpoAchieved = ($dataLossRecordsCount === 0);
         $rtoAchieved = ($failoverDurationSeconds <= ($config->rto_target_minutes * 60));
 
-        $status = ($rpoAchieved && $rtoAchieved) ? 'passed' : 'passed_with_notes';
+        $status = ($rpoAchieved && $rtoAchieved) ? 'passed' : 'failed';
+        $scenarioLabel = str_replace('_', ' ', $scenarioType);
 
-        $summary = sprintf(
-            'Latihan simulasi DR skenario %s berhasil diselesaikan dalam %d detik (RTO Target: %d menit). Integritas data 100%% tanpa kehilangan record (RPO Target: %d menit).',
-            str_replace('_', ' ', $scenarioType),
-            $failoverDurationSeconds,
-            $config->rto_target_minutes,
-            $config->rpo_target_minutes
-        );
+        if ($rpoAchieved && $rtoAchieved) {
+            $summary = sprintf(
+                'Latihan simulasi DR skenario %s berhasil diselesaikan dalam %d detik (RTO Target: %d menit). Integritas data 100%% tanpa kehilangan record (RPO Target: %d menit).',
+                $scenarioLabel,
+                $failoverDurationSeconds,
+                $config->rto_target_minutes,
+                $config->rpo_target_minutes
+            );
+        } else {
+            $summary = sprintf(
+                'Latihan simulasi DR skenario %s belum memenuhi target SLA: durasi failover %d detik (RTO Target: %d menit, %s) dengan kehilangan %d record (RPO Target: %d menit, %s). Perlu tindak lanjut teknis.',
+                $scenarioLabel,
+                $failoverDurationSeconds,
+                $config->rto_target_minutes,
+                $rtoAchieved ? 'tercapai' : 'terlampaui',
+                $dataLossRecordsCount,
+                $config->rpo_target_minutes,
+                $rpoAchieved ? 'tercapai' : 'tidak tercapai'
+            );
+        }
 
         return DisasterRecoveryDrillLog::create([
             'tenant_id' => $config->tenant_id,

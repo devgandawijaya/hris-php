@@ -110,27 +110,40 @@ class IntegrationController extends Controller
             'events' => 'required|array|min:1',
         ]);
 
-        $this->webhookService->createSubscription(
-            $tenant->id,
-            $validated['name'],
-            $validated['target_url'],
-            $validated['events']
-        );
+        try {
+            $this->webhookService->createSubscription(
+                $tenant->id,
+                $validated['name'],
+                $validated['target_url'],
+                $validated['events']
+            );
+        } catch (\InvalidArgumentException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
 
-        return back()->with('success', 'Webhook subscription berhasil didaftarkan.');
+        return back()->with('success', 'Langganan webhook berhasil didaftarkan.');
     }
 
     public function testWebhook(WebhookSubscription $webhook): RedirectResponse
     {
         $tenant = $this->tenantManager->getTenant();
 
-        $this->webhookService->dispatch($tenant->id, 'ping.test', [
+        $deliveries = $this->webhookService->dispatch($tenant->id, 'ping.test', [
             'message' => 'Uji coba pengiriman payload webhook dari platform RiHRIS Enterprise',
             'tenant' => $tenant->name,
             'timestamp' => now()->toIso8601String(),
         ]);
 
-        return back()->with('success', "Event uji coba (ping.test) berhasil dikirim ke {$webhook->target_url}.");
+        $matchedDelivery = collect($deliveries)->firstWhere('webhook_subscription_id', $webhook->id);
+        if (!$matchedDelivery) {
+            return back()->with('error', "Webhook {$webhook->name} tidak aktif atau tidak berlangganan event uji coba (ping.test / *).");
+        }
+
+        if ($matchedDelivery->response_status >= 200 && $matchedDelivery->response_status < 300) {
+            return back()->with('success', "Event uji coba (ping.test) berhasil dikirim ke {$webhook->target_url} (HTTP {$matchedDelivery->response_status}).");
+        }
+
+        return back()->with('error', "Pengiriman uji coba ke {$webhook->target_url} gagal (HTTP {$matchedDelivery->response_status}): {$matchedDelivery->response_body}");
     }
 
     public function testWhatsApp(Request $request): RedirectResponse
@@ -149,6 +162,6 @@ class IntegrationController extends Controller
             'manual_test'
         );
 
-        return back()->with('success', "Pesan simulasi WhatsApp berhasil dikirim ke {$validated['phone']}.");
+        return back()->with('info', "Simulasi pesan WhatsApp ke {$validated['phone']} telah dicatat ke log internal (mode simulasi; gateway WhatsApp eksternal belum terhubung).");
     }
 }

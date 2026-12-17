@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\EmployeeCooperative;
 use App\Models\CooperativeTransaction;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class EmployeeCooperativeService
@@ -74,49 +75,74 @@ class EmployeeCooperativeService
     }
 
     /**
-     * Process monthly savings deduction via payroll (mandatory + voluntary)
+     * Process monthly savings deduction via payroll (idempotent per member per year-month)
      */
     public function processMonthlyDeduction(EmployeeCooperative $member, ?string $transactionDate = null): array
     {
-        $tDate = $transactionDate ? Carbon::parse($transactionDate)->toDateString() : Carbon::today()->toDateString();
-        $transactions = [];
+        $parsedDate = $transactionDate ? Carbon::parse($transactionDate) : Carbon::today();
+        $tDate = $parsedDate->toDateString();
 
-        // Mandatory saving
-        if ($member->mandatory_savings > 0) {
-            $t1 = CooperativeTransaction::create([
-                'tenant_id' => $member->tenant_id,
-                'employee_cooperative_id' => $member->id,
-                'transaction_type' => 'mandatory_saving',
-                'amount' => $member->mandatory_savings,
-                'transaction_date' => $tDate,
-                'is_payroll_deducted' => true,
-                'reference_notes' => "Pemotongan rutin simpanan wajib via payroll ({$tDate}).",
-            ]);
-            $transactions[] = $t1;
-        }
+        return DB::transaction(function () use ($member, $parsedDate, $tDate) {
+            /** @var EmployeeCooperative $lockedMember */
+            $lockedMember = EmployeeCooperative::withoutGlobalScopes()
+                ->whereKey($member->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        // Voluntary saving
-        if ($member->voluntary_savings > 0) {
-            $t2 = CooperativeTransaction::create([
-                'tenant_id' => $member->tenant_id,
-                'employee_cooperative_id' => $member->id,
-                'transaction_type' => 'voluntary_saving',
-                'amount' => $member->voluntary_savings,
-                'transaction_date' => $tDate,
-                'is_payroll_deducted' => true,
-                'reference_notes' => "Pemotongan rutin simpanan sukarela via payroll ({$tDate}).",
-            ]);
-            $transactions[] = $t2;
-        }
+            // Monthly idempotency guard: prevent duplicate payroll deduction in the same month
+            $alreadyDeducted = CooperativeTransaction::where('employee_cooperative_id', $lockedMember->id)
+                ->where('is_payroll_deducted', true)
+                ->whereIn('transaction_type', ['mandatory_saving', 'voluntary_saving'])
+                ->whereYear('transaction_date', $parsedDate->year)
+                ->whereMonth('transaction_date', $parsedDate->month)
+                ->exists();
 
-        $totalDeduction = (float) $member->mandatory_savings + (float) $member->voluntary_savings;
-        $member->increment('total_accumulated_savings', $totalDeduction);
+            if ($alreadyDeducted) {
+                return [];
+            }
 
-        return $transactions;
+            $transactions = [];
+
+            // Mandatory saving
+            if ((float) $lockedMember->mandatory_savings > 0) {
+                $t1 = CooperativeTransaction::create([
+                    'tenant_id' => $lockedMember->tenant_id,
+                    'employee_cooperative_id' => $lockedMember->id,
+                    'transaction_type' => 'mandatory_saving',
+                    'amount' => $lockedMember->mandatory_savings,
+                    'transaction_date' => $tDate,
+                    'is_payroll_deducted' => true,
+                    'reference_notes' => "Pemotongan rutin simpanan wajib via payroll ({$tDate}).",
+                ]);
+                $transactions[] = $t1;
+            }
+
+            // Voluntary saving
+            if ((float) $lockedMember->voluntary_savings > 0) {
+                $t2 = CooperativeTransaction::create([
+                    'tenant_id' => $lockedMember->tenant_id,
+                    'employee_cooperative_id' => $lockedMember->id,
+                    'transaction_type' => 'voluntary_saving',
+                    'amount' => $lockedMember->voluntary_savings,
+                    'transaction_date' => $tDate,
+                    'is_payroll_deducted' => true,
+                    'reference_notes' => "Pemotongan rutin simpanan sukarela via payroll ({$tDate}).",
+                ]);
+                $transactions[] = $t2;
+            }
+
+            $totalDeduction = (float) $lockedMember->mandatory_savings + (float) $lockedMember->voluntary_savings;
+            if ($totalDeduction > 0) {
+                $lockedMember->increment('total_accumulated_savings', $totalDeduction);
+            }
+
+            $member->refresh();
+            return $transactions;
+        });
     }
 
     /**
-     * Record a generic or specific cooperative transaction
+     * Record a generic or specific cooperative transaction with locking & balance guard
      */
     public function recordTransaction(
         EmployeeCooperative $member,
@@ -126,28 +152,56 @@ class EmployeeCooperativeService
         bool $isPayroll = false,
         ?string $notes = null
     ): CooperativeTransaction {
-        $tDate = $date ? Carbon::parse($date)->toDateString() : Carbon::today()->toDateString();
-
-        $txn = CooperativeTransaction::create([
-            'tenant_id' => $member->tenant_id,
-            'employee_cooperative_id' => $member->id,
-            'transaction_type' => $type,
-            'amount' => $amount,
-            'transaction_date' => $tDate,
-            'is_payroll_deducted' => $isPayroll,
-            'reference_notes' => $notes,
-        ]);
-
-        if ($type === 'loan_disbursement') {
-            $member->increment('active_loan_balance', $amount);
-        } elseif ($type === 'loan_repayment') {
-            $newBalance = max(0, (float) $member->active_loan_balance - $amount);
-            $member->update(['active_loan_balance' => $newBalance]);
-        } elseif (in_array($type, ['mandatory_saving', 'voluntary_saving'])) {
-            $member->increment('total_accumulated_savings', $amount);
+        if ($amount <= 0) {
+            throw new InvalidArgumentException('Nominal transaksi koperasi harus lebih besar dari Rp 0.');
         }
 
-        return $txn;
+        $tDate = $date ? Carbon::parse($date)->toDateString() : Carbon::today()->toDateString();
+
+        return DB::transaction(function () use ($member, $type, $amount, $tDate, $isPayroll, $notes) {
+            /** @var EmployeeCooperative $lockedMember */
+            $lockedMember = EmployeeCooperative::withoutGlobalScopes()
+                ->whereKey($member->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($type === 'loan_repayment') {
+                $activeBalance = (float) $lockedMember->active_loan_balance;
+                if ($activeBalance <= 0) {
+                    throw new InvalidArgumentException('Anggota koperasi ini tidak memiliki saldo pinjaman aktif untuk dilunasi.');
+                }
+                if ($amount > $activeBalance + 0.01) {
+                    throw new InvalidArgumentException(
+                        sprintf('Nominal pembayaran angsuran (Rp %s) melebihi sisa saldo pinjaman aktif (Rp %s).',
+                            number_format($amount, 0, ',', '.'),
+                            number_format($activeBalance, 0, ',', '.')
+                        )
+                    );
+                }
+            }
+
+            $txn = CooperativeTransaction::create([
+                'tenant_id' => $lockedMember->tenant_id,
+                'employee_cooperative_id' => $lockedMember->id,
+                'transaction_type' => $type,
+                'amount' => $amount,
+                'transaction_date' => $tDate,
+                'is_payroll_deducted' => $isPayroll,
+                'reference_notes' => $notes,
+            ]);
+
+            if ($type === 'loan_disbursement') {
+                $lockedMember->increment('active_loan_balance', $amount);
+            } elseif ($type === 'loan_repayment') {
+                $newBalance = max(0, round((float) $lockedMember->active_loan_balance - $amount, 2));
+                $lockedMember->update(['active_loan_balance' => $newBalance]);
+            } elseif (in_array($type, ['mandatory_saving', 'voluntary_saving'], true)) {
+                $lockedMember->increment('total_accumulated_savings', $amount);
+            }
+
+            $member->refresh();
+            return $txn;
+        });
     }
 
     /**

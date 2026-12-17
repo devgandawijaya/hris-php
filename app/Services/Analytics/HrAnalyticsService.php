@@ -132,7 +132,7 @@ class HrAnalyticsService
         fputcsv($output, ['NIK', 'Nama Lengkap', 'Email', 'No Telepon', 'Departemen', 'Jabatan', 'Status Karyawan', 'Tanggal Masuk', 'Gaji Pokok', 'Status']);
 
         foreach ($employees as $emp) {
-            fputcsv($output, [
+            fputcsv($output, \App\Support\CsvSanitizer::row([
                 $emp->employee_number,
                 $emp->full_name,
                 $emp->email,
@@ -143,7 +143,7 @@ class HrAnalyticsService
                 $emp->join_date ? $emp->join_date->format('Y-m-d') : '-',
                 number_format((float) $emp->basic_salary, 2, '.', ''),
                 $emp->status,
-            ]);
+            ]));
         }
 
         rewind($output);
@@ -173,7 +173,7 @@ class HrAnalyticsService
         fputcsv($output, ['NIK', 'Nama Karyawan', 'Tanggal', 'Jam Masuk', 'Jam Pulang', 'Keterlambatan (Menit)', 'Status', 'Catatan']);
 
         foreach ($records as $r) {
-            fputcsv($output, [
+            fputcsv($output, \App\Support\CsvSanitizer::row([
                 $r->employee?->employee_number ?? '-',
                 $r->employee?->full_name ?? '-',
                 $r->date->format('Y-m-d'),
@@ -182,7 +182,7 @@ class HrAnalyticsService
                 $r->late_minutes ?? 0,
                 $r->status,
                 $r->notes ?? '-',
-            ]);
+            ]));
         }
 
         rewind($output);
@@ -209,7 +209,7 @@ class HrAnalyticsService
         fputcsv($output, ['Periode Gaji', 'NIK', 'Nama Karyawan', 'Gaji Pokok', 'Tunjangan Tetap', 'Upah Lembur', 'Gaji Bruto', 'Potongan BPJS Karyawan', 'Potongan PPh 21 TER', 'Potongan Lain', 'Take Home Pay (THP)']);
 
         foreach ($payrolls as $p) {
-            fputcsv($output, [
+            fputcsv($output, \App\Support\CsvSanitizer::row([
                 $p->payrollPeriod?->name ?? '-',
                 $p->employee?->employee_number ?? '-',
                 $p->employee?->full_name ?? '-',
@@ -221,7 +221,7 @@ class HrAnalyticsService
                 number_format((float) $p->pph21_amount, 2, '.', ''),
                 number_format((float) $p->other_deductions_total, 2, '.', ''),
                 number_format((float) $p->take_home_pay, 2, '.', ''),
-            ]);
+            ]));
         }
 
         rewind($output);

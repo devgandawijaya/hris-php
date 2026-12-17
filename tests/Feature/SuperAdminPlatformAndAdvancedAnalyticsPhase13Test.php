@@ -60,9 +60,9 @@ class SuperAdminPlatformAndAdvancedAnalyticsPhase13Test extends TestCase
             [
                 'name' => 'Super Administrator Platform',
                 'password' => bcrypt('password123'),
-                'is_super_admin' => true,
             ]
         );
+        $this->superAdmin->forceFill(['is_super_admin' => true])->save();
 
         // 3. Setup Company Owner
         $this->companyOwner = User::firstOrCreate(

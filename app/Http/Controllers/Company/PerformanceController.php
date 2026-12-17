@@ -48,8 +48,8 @@ class PerformanceController extends Controller
         $stats = [
             'total_goals' => KpiGoal::where('tenant_id', $tenant->id)->count(),
             'achieved_goals' => KpiGoal::where('tenant_id', $tenant->id)->where('status', 'achieved')->count(),
-            'finalized_reviews' => PerformanceReview::where('tenant_id', $tenant->id)->where('status', 'finalized')->count(),
-            'average_score' => round(PerformanceReview::where('tenant_id', $tenant->id)->where('status', 'finalized')->avg('final_score') ?? 0, 1),
+            'finalized_reviews' => PerformanceReview::where('tenant_id', $tenant->id)->whereIn('status', ['completed', 'finalized'])->count(),
+            'average_score' => round(PerformanceReview::where('tenant_id', $tenant->id)->whereIn('status', ['completed', 'finalized'])->avg('final_score') ?? 0, 1),
         ];
 
         return view('company.performance.index', compact('cycles', 'activeCycle', 'goals', 'reviews', 'employees', 'stats'));
@@ -124,14 +124,14 @@ class PerformanceController extends Controller
             'employee_id' => $employee->id,
         ]);
 
-        $this->performanceService->submitManagerReview(
+        $finalReview = $this->performanceService->submitManagerReview(
             $review,
             $manager,
             (float) $validated['manager_rating'],
             $validated['manager_feedback']
         );
 
-        return back()->with('success', "Penilaian kinerja untuk {$employee->full_name} berhasil difinalisasi dengan Skor: {$review->final_score}.");
+        return back()->with('success', "Penilaian kinerja untuk {$employee->full_name} berhasil difinalisasi dengan skor akhir {$finalReview->final_score}.");
     }
 }
 

@@ -43,20 +43,22 @@ class IjpMarketplaceService
      */
     public function validateEligibility(Employee $employee, IjpVacancy $vacancy): array
     {
-        // 1. Calculate tenure in months
+        // 1. Calculate tenure in whole completed months
         $joinDate = $employee->join_date ? Carbon::parse($employee->join_date) : Carbon::today();
-        $tenureMonths = max(0, $joinDate->diffInMonths(Carbon::today()));
+        $tenureMonths = $joinDate->gt(Carbon::today()) ? 0 : (int) floor($joinDate->diffInMonths(Carbon::today()));
 
         // 2. Check active warnings (Surat Peringatan)
         $hasActiveWarning = $employee->activeWarnings()->exists();
 
-        // 3. Check latest performance score
+        // 3. Check latest performance score & normalize 0-100 scale to 1-5 IJP scale when applicable
         $latestReview = PerformanceReview::where('tenant_id', $employee->tenant_id)
             ->where('employee_id', $employee->id)
+            ->whereIn('status', ['completed', 'finalized'])
             ->latest()
             ->first();
 
-        $performanceScore = $latestReview ? (float) ($latestReview->final_score ?? $latestReview->score ?? 3.50) : 3.50;
+        $rawScore = $latestReview ? (float) ($latestReview->final_score ?? $latestReview->score ?? 3.50) : 3.50;
+        $performanceScore = $rawScore > 5.0 ? round(($rawScore / 100) * 5, 2) : round($rawScore, 2);
 
         $isEligible = true;
         $reasons = [];

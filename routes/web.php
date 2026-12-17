@@ -64,7 +64,9 @@ use App\Http\Controllers\NotificationController;
 |--------------------------------------------------------------------------
 */
 Route::get('/', [PublicLandingController::class, 'index'])->name('landing');
-Route::post('/contact-inquiry', [PublicLandingController::class, 'submitContact'])->name('contact.submit');
+Route::post('/contact-inquiry', [PublicLandingController::class, 'submitContact'])
+    ->middleware('throttle:10,1')
+    ->name('contact.submit');
 
 /*
 |--------------------------------------------------------------------------
@@ -73,9 +75,9 @@ Route::post('/contact-inquiry', [PublicLandingController::class, 'submitContact'
 */
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
@@ -133,9 +135,13 @@ Route::middleware(['auth', 'super.admin'])->prefix('super-admin')->name('super.a
 | Tenant Authenticated Routes (Company Management & ESS)
 |--------------------------------------------------------------------------
 */
+// Tenant Switch kept outside tenant.access so multi-tenant users can recover from a suspended tenant
+Route::post('/switch-tenant/{tenantId}', [TenantSwitchController::class, 'switch'])
+    ->middleware(['auth', 'tenant'])
+    ->name('tenant.switch');
+
 Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
     // Shared Tenant Routes (Accessible by both HR/Admin and Employees)
-    Route::post('/switch-tenant/{tenantId}', [TenantSwitchController::class, 'switch'])->name('tenant.switch');
 
     // In-App Notification Center (Shared for all tenant users)
     Route::prefix('notifications')->name('notifications.')->group(function () {
@@ -285,6 +291,7 @@ Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
         Route::post('/{reimbursement}/approve-finance', [ReimbursementController::class, 'approveFinance'])->name('approve-finance');
         Route::post('/{reimbursement}/reject', [ReimbursementController::class, 'reject'])->name('reject');
         Route::post('/{reimbursement}/pay', [ReimbursementController::class, 'pay'])->name('pay');
+        Route::get('/{reimbursement}/receipt', [ReimbursementController::class, 'downloadReceipt'])->name('receipt.download');
     });
 
     // 11. Employment Contracts & PKWT Tracker (PP 35/2021)
@@ -293,6 +300,7 @@ Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
         Route::post('/', [ContractManagementController::class, 'store'])->name('store');
         Route::post('/{contract}/renew', [ContractManagementController::class, 'renew'])->name('renew');
         Route::post('/{contract}/mark-compensation', [ContractManagementController::class, 'markCompensation'])->name('mark-compensation');
+        Route::get('/{contract}/download', [ContractManagementController::class, 'download'])->name('download');
     });
 
     // --- PHASE 4: TALENT MANAGEMENT ROUTES ---

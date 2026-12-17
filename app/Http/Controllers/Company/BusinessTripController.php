@@ -92,12 +92,16 @@ class BusinessTripController extends Controller
             'rejection_reason' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $this->travelService->processApproval(
-            $order,
-            $request->user(),
-            (bool) $validated['approved'],
-            $validated['rejection_reason'] ?? null
-        );
+        try {
+            $this->travelService->processApproval(
+                $order,
+                $request->user(),
+                (bool) $validated['approved'],
+                $validated['rejection_reason'] ?? null
+            );
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         $msg = $validated['approved'] ? 'SPPD berhasil disetujui.' : 'SPPD telah ditolak.';
         return redirect()->back()->with('success', $msg);
@@ -109,11 +113,15 @@ class BusinessTripController extends Controller
             'transfer_reference' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $this->travelService->disburseAdvance(
-            $advance,
-            $request->user(),
-            $validated['transfer_reference'] ?? null
-        );
+        try {
+            $this->travelService->disburseAdvance(
+                $advance,
+                $request->user(),
+                $validated['transfer_reference'] ?? null
+            );
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()->back()->with('success', 'Uang Muka Perjalanan Dinas berhasil dicairkan.');
     }
@@ -127,7 +135,11 @@ class BusinessTripController extends Controller
             'description' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $this->travelService->addExpense($order, $validated);
+        try {
+            $this->travelService->addExpense($order, $validated);
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()->back()->with('success', 'Pengeluaran perjalanan dinas berhasil dicatat.');
     }
@@ -138,7 +150,11 @@ class BusinessTripController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $this->travelService->finalizeSettlement($order, $request->user(), $validated['notes'] ?? null);
+        try {
+            $this->travelService->finalizeSettlement($order, $request->user(), $validated['notes'] ?? null);
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()->back()->with('success', 'Rekonsiliasi dan settlement SPPD berhasil diselesaikan.');
     }

@@ -22,7 +22,7 @@ class EmployeeCooperativeController extends Controller
     public function index(Request $request): View
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $members = EmployeeCooperative::with(['employee.department'])
             ->where('tenant_id', $tenantId)
@@ -99,7 +99,7 @@ class EmployeeCooperativeController extends Controller
     public function runPayrollDeduction(Request $request): RedirectResponse
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $activeMembers = EmployeeCooperative::where('tenant_id', $tenantId)
             ->where('company_id', $company->id)

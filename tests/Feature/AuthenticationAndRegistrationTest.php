@@ -77,8 +77,8 @@ class AuthenticationAndRegistrationTest extends TestCase
             'name' => 'Super Administrator',
             'email' => 'superadmin@rihris.id',
             'password' => bcrypt('password'),
-            'is_super_admin' => true,
         ]);
+        $superAdmin->forceFill(['is_super_admin' => true])->save();
 
         $response = $this->actingAs($superAdmin)->get('/super-admin/dashboard');
         $response->assertStatus(200);

@@ -23,12 +23,16 @@ class SuperAdminDashboardController extends Controller
         $totalUsers = User::count();
         $totalEmployees = Employee::withoutGlobalScopes()->count();
 
-        $recentTenants = Tenant::with(['companies', 'activeSubscription.plan'])
+        $recentTenants = Tenant::with([
+            'companies' => fn ($q) => $q->withoutGlobalScopes(),
+            'activeSubscription' => fn ($q) => $q->withoutGlobalScopes()->with('plan'),
+        ])
             ->latest()
             ->take(6)
             ->get();
 
-        $recentAuditLogs = AuditLog::with('user')
+        $recentAuditLogs = AuditLog::withoutGlobalScopes()
+            ->with('user')
             ->latest()
             ->take(8)
             ->get();

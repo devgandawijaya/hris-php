@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AuditLog extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'tenant_id',
         'user_id',

@@ -75,54 +75,73 @@ class ClearanceService
 
     /**
      * Generate official Indonesian Surat Pengalaman Kerja (Paklaring) pursuant to Pasal 1603p KUHPerdata.
+     * Requires all 4 department clearances to be completed first.
      */
     public function issuePaklaring(OffboardingClearance $clearance, User $signer, array $options = []): WorkExperienceLetter
     {
-        $employee = $clearance->employee;
-        $company = $clearance->company;
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($clearance, $signer, $options) {
+            /** @var OffboardingClearance $lockedClearance */
+            $lockedClearance = OffboardingClearance::withoutGlobalScopes()
+                ->whereKey($clearance->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $year = date('Y');
-        $month = (int) date('n');
-        $romanMonths = [
-            1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI',
-            7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'
-        ];
-        $roman = $romanMonths[$month] ?? 'I';
+            if ($lockedClearance->overall_status !== 'completed') {
+                throw new \InvalidArgumentException('Surat Pengalaman Kerja (Paklaring) hanya dapat diterbitkan setelah seluruh tahapan clearance (HR, IT, Keuangan, dan Atasan) berstatus selesai.');
+            }
 
-        $count = WorkExperienceLetter::where('company_id', $company->id)
-            ->whereYear('created_at', $year)
-            ->count() + 1;
+            $employee = $lockedClearance->employee;
+            $company = $lockedClearance->company;
 
-        $sequence = str_pad((string) $count, 3, '0', STR_PAD_LEFT);
-        $letterNumber = "{$sequence}/HRD-PKL/{$roman}/{$year}";
+            $existingLetter = WorkExperienceLetter::where('tenant_id', $company->tenant_id)
+                ->where('offboarding_clearance_id', $lockedClearance->id)
+                ->first();
 
-        $startDate = $employee->join_date ? $employee->join_date->toDateString() : date('Y-m-d');
-        $endDate = $clearance->last_working_day ? $clearance->last_working_day->toDateString() : date('Y-m-d');
+            if ($existingLetter) {
+                $letterNumber = $existingLetter->letter_number;
+            } else {
+                $year = date('Y');
+                $month = (int) date('n');
+                $romanMonths = [
+                    1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI',
+                    7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'
+                ];
+                $roman = $romanMonths[$month] ?? 'I';
 
-        $positionName = $employee->position ? $employee->position->title : 'Staff';
-        $departmentName = $employee->department ? $employee->department->name : 'Operasional';
+                $count = WorkExperienceLetter::where('company_id', $company->id)
+                    ->whereYear('created_at', $year)
+                    ->count() + 1;
 
-        $letter = WorkExperienceLetter::updateOrCreate(
-            [
-                'tenant_id' => $company->tenant_id,
-                'offboarding_clearance_id' => $clearance->id,
-            ],
-            [
-                'company_id' => $company->id,
-                'employee_id' => $employee->id,
-                'letter_number' => $letterNumber,
-                'signer_name' => $signer->name,
-                'signer_position' => $options['signer_position'] ?? 'Human Resource Manager',
-                'start_date' => $startDate,
-                'end_date' => $endDate,
-                'last_position' => $positionName,
-                'last_department' => $departmentName,
-                'conduct_appraisal' => $options['conduct_appraisal'] ?? 'very_good',
-                'achievement_summary' => $options['achievement_summary'] ?? 'Telah menunjukkan integritas, loyalitas, dedikasi, serta kontribusi positif selama masa pengabdian di perusahaan.',
-                'issued_date' => date('Y-m-d'),
-            ]
-        );
+                $sequence = str_pad((string) $count, 3, '0', STR_PAD_LEFT);
+                $letterNumber = "{$sequence}/HRD-PKL/{$roman}/{$year}";
+            }
 
-        return $letter;
+            $startDate = $employee->join_date ? $employee->join_date->toDateString() : date('Y-m-d');
+            $endDate = $lockedClearance->last_working_day ? $lockedClearance->last_working_day->toDateString() : date('Y-m-d');
+
+            $positionName = $employee->position ? $employee->position->title : 'Staff';
+            $departmentName = $employee->department ? $employee->department->name : 'Operasional';
+
+            return WorkExperienceLetter::updateOrCreate(
+                [
+                    'tenant_id' => $company->tenant_id,
+                    'offboarding_clearance_id' => $lockedClearance->id,
+                ],
+                [
+                    'company_id' => $company->id,
+                    'employee_id' => $employee->id,
+                    'letter_number' => $letterNumber,
+                    'signer_name' => $signer->name,
+                    'signer_position' => $options['signer_position'] ?? 'Human Resource Manager',
+                    'start_date' => $startDate,
+                    'end_date' => $endDate,
+                    'last_position' => $positionName,
+                    'last_department' => $departmentName,
+                    'conduct_appraisal' => $options['conduct_appraisal'] ?? 'very_good',
+                    'achievement_summary' => $options['achievement_summary'] ?? 'Telah menunjukkan integritas, loyalitas, dedikasi, serta kontribusi positif selama masa pengabdian di perusahaan.',
+                    'issued_date' => date('Y-m-d'),
+                ]
+            );
+        });
     }
 }

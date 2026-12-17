@@ -122,7 +122,8 @@ class PdpComplianceService
     }
 
     /**
-     * Log and audit a data breach incident under Pasal 46 UU PDP (wajib notifikasi 72 jam).
+     * Log a data breach incident under Pasal 46 UU PDP without fabricating external notification timestamps.
+     * Authority & data subject notification timestamps must be recorded only when actually sent.
      */
     public function recordDataBreach(
         Company $company,
@@ -134,7 +135,6 @@ class PdpComplianceService
         $incidentNumber = 'BREACH-' . date('Y') . '-' . strtoupper(Str::random(6));
         $now = Carbon::now();
 
-        // Authority notified immediately (within 72 hours)
         return PdpBreachIncidentLog::create([
             'tenant_id' => $company->tenant_id,
             'company_id' => $company->id,
@@ -142,11 +142,11 @@ class PdpComplianceService
             'breach_type' => $breachType,
             'detected_at' => $now,
             'affected_records_count' => $affectedRecords,
-            'authority_notified_at' => $now->copy()->addHours(2), // Notified in 2 hours
-            'subjects_notified_at' => $now->copy()->addHours(4),
+            'authority_notified_at' => null,
+            'subjects_notified_at' => null,
             'incident_description' => $incidentDescription,
             'remediation_measures' => $remediationMeasures,
-            'status' => 'notified',
+            'status' => 'investigating',
         ]);
     }
 }

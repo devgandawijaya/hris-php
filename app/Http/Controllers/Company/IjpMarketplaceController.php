@@ -24,7 +24,7 @@ class IjpMarketplaceController extends Controller
     public function index(Request $request): View
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $vacancies = IjpVacancy::with(['department', 'position', 'applications'])
             ->where('tenant_id', $tenantId)
@@ -47,7 +47,7 @@ class IjpMarketplaceController extends Controller
     public function storeVacancy(Request $request): RedirectResponse
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $validated = $request->validate([
             'department_id' => 'required|exists:departments,id',

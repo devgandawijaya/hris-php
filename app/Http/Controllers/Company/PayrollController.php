@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Payroll;
 use App\Models\PayrollPeriod;
 use App\Services\Payroll\PayrollProcessorService;
+use App\Services\Security\AuditService;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -16,7 +18,8 @@ class PayrollController extends Controller
 {
     public function __construct(
         protected TenantManager $tenantManager,
-        protected PayrollProcessorService $payrollProcessor
+        protected PayrollProcessorService $payrollProcessor,
+        protected AuditService $auditService
     ) {}
 
     public function index(Request $request): View
@@ -97,25 +100,73 @@ class PayrollController extends Controller
     public function process(PayrollPeriod $payroll): RedirectResponse
     {
         $period = $payroll;
-        $result = $this->payrollProcessor->processPeriod($period);
+        try {
+            $result = $this->payrollProcessor->processPeriod($period);
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
-        return back()->with('success', "Kalkulasi payroll berhasil diproses untuk {$result['processed_employees']} karyawan. Total THP: Rp " . number_format($result['total_net'], 2, ',', '.') . ".");
+        $this->auditService->log(
+            $period->tenant_id,
+            Auth::id(),
+            'payroll_period_processed',
+            PayrollPeriod::class,
+            $period->id,
+            null,
+            [
+                'period_name' => $period->name,
+                'processed_employees' => $result['processed_employees'],
+                'total_net' => $result['total_net'],
+            ]
+        );
+
+        return back()->with('success', "Kalkulasi penggajian berhasil diproses untuk {$result['processed_employees']} karyawan. Total gaji bersih: Rp " . number_format($result['total_net'], 2, ',', '.') . ".");
     }
 
     public function approve(PayrollPeriod $payroll): RedirectResponse
     {
         $period = $payroll;
-        $this->payrollProcessor->approvePeriod($period);
+        $previousStatus = $period->status;
+        try {
+            $this->payrollProcessor->approvePeriod($period);
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
-        return back()->with('success', "Periode payroll '{$period->name}' telah disetujui (Approved) dan siap dibayarkan.");
+        $this->auditService->log(
+            $period->tenant_id,
+            Auth::id(),
+            'payroll_period_approved',
+            PayrollPeriod::class,
+            $period->id,
+            ['status' => $previousStatus],
+            ['status' => 'approved', 'period_name' => $period->name]
+        );
+
+        return back()->with('success', "Periode penggajian '{$period->name}' telah disetujui dan siap dibayarkan.");
     }
 
     public function pay(PayrollPeriod $payroll): RedirectResponse
     {
         $period = $payroll;
-        $this->payrollProcessor->markAsPaid($period);
+        $previousStatus = $period->status;
+        try {
+            $this->payrollProcessor->markAsPaid($period);
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
-        return back()->with('success', "Pembayaran gaji periode '{$period->name}' telah selesai dicairkan (Paid). Seluruh slip gaji diterbitkan ke karyawan.");
+        $this->auditService->log(
+            $period->tenant_id,
+            Auth::id(),
+            'payroll_period_paid',
+            PayrollPeriod::class,
+            $period->id,
+            ['status' => $previousStatus],
+            ['status' => 'paid', 'period_name' => $period->name]
+        );
+
+        return back()->with('success', "Pembayaran gaji periode '{$period->name}' telah selesai dicairkan. Seluruh slip gaji telah diterbitkan ke karyawan.");
     }
 
     public function export(PayrollPeriod $payroll): StreamedResponse
@@ -128,14 +179,15 @@ class PayrollController extends Controller
             ->where('payroll_period_id', $period->id)
             ->get();
 
-        $csvFileName = 'payroll_' . str_replace(' ', '_', strtolower($period->name)) . '_' . date('Ymd_His') . '.csv';
+        $safeSlug = preg_replace('/[^a-z0-9_\-]/', '_', strtolower($period->name)) ?: 'periode';
+        $csvFileName = 'payroll_' . $safeSlug . '_' . date('Ymd_His') . '.csv';
 
         $headers = [
             'Content-Type' => 'text/csv',
             'Content-Disposition' => "attachment; filename=\"{$csvFileName}\"",
         ];
 
-        $callback = function () use ($payrolls, $period) {
+        $callback = function () use ($payrolls) {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, [
                 'ID Karyawan',
@@ -158,7 +210,10 @@ class PayrollController extends Controller
             ]);
 
             foreach ($payrolls as $row) {
-                fputcsv($handle, [
+                if (!$row->employee) {
+                    continue;
+                }
+                fputcsv($handle, \App\Support\CsvSanitizer::row([
                     $row->employee->employee_number,
                     $row->employee->full_name,
                     $row->employee->department?->name ?? '-',
@@ -176,7 +231,7 @@ class PayrollController extends Controller
                     $row->employee->bank_name ?? '-',
                     $row->employee->bank_account_number ?? '-',
                     $row->employee->bank_account_holder ?? '-',
-                ]);
+                ]));
             }
 
             fclose($handle);

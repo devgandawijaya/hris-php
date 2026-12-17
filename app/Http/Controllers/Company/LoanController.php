@@ -72,14 +72,22 @@ class LoanController extends Controller
 
     public function approve(EmployeeLoan $loan): RedirectResponse
     {
-        $this->loanService->approveAndDisburse($loan, Auth::user());
+        try {
+            $this->loanService->approveAndDisburse($loan, Auth::user());
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Pinjaman {$loan->loan_number} berhasil disetujui, dana telah dicairkan, dan jadwal angsuran telah dibentuk.");
     }
 
     public function payInstallment(LoanInstallment $installment): RedirectResponse
     {
-        $this->loanService->recordRepayment($installment, false);
+        try {
+            $this->loanService->recordRepayment($installment, false);
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Pembayaran angsuran ke-{$installment->installment_number} sebesar Rp " . number_format($installment->amount, 0, ',', '.') . " berhasil dicatat.");
     }

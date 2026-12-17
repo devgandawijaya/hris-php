@@ -6,10 +6,13 @@ use App\Models\AttendanceRecord;
 use App\Models\Branch;
 use App\Models\BranchQrKiosk;
 use App\Models\Employee;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class QrAttendanceService
 {
+    public const QR_TOKEN_TTL_SECONDS = 300; // 5 minutes validity window
+
     /**
      * Create or refresh QR code for a branch kiosk.
      */
@@ -42,6 +45,13 @@ class QrAttendanceService
         float $latitude,
         float $longitude
     ): array {
+        if ($employee->status !== 'active') {
+            return [
+                'success' => false,
+                'message' => 'Presensi tidak dapat dicatat karena status kepegawaian Anda saat ini tidak aktif.',
+            ];
+        }
+
         // Parse payload format: RIHRIS-KIOSK:{branch_id}:{token}:{timestamp}
         $parts = explode(':', $qrCode);
         if (count($parts) < 4 || $parts[0] !== 'RIHRIS-KIOSK') {
@@ -53,6 +63,15 @@ class QrAttendanceService
 
         $branchId = (int) $parts[1];
         $token = $parts[2];
+        $qrTimestamp = (int) $parts[3];
+
+        // Enforce QR token expiry to prevent replay of photographed QR codes
+        if ($qrTimestamp <= 0 || abs(time() - $qrTimestamp) > self::QR_TOKEN_TTL_SECONDS) {
+            return [
+                'success' => false,
+                'message' => 'QR Code Kios telah kedaluwarsa. Silakan pindai ulang QR terbaru pada layar kios kantor.',
+            ];
+        }
 
         $kiosk = BranchQrKiosk::with('branch')
             ->where('tenant_id', $employee->tenant_id)
@@ -61,10 +80,17 @@ class QrAttendanceService
             ->where('is_active', true)
             ->first();
 
-        if (!$kiosk) {
+        if (!$kiosk || !$kiosk->branch) {
             return [
                 'success' => false,
                 'message' => 'QR Code Kios telah kedaluwarsa atau tidak terdaftar pada cabang ini.',
+            ];
+        }
+
+        if ($kiosk->qr_refreshed_at && $kiosk->qr_refreshed_at->diffInSeconds(now()) > self::QR_TOKEN_TTL_SECONDS) {
+            return [
+                'success' => false,
+                'message' => 'Token QR Kios telah melewati batas waktu berlaku. Mohon muat ulang layar kios terlebih dahulu.',
             ];
         }
 
@@ -86,39 +112,73 @@ class QrAttendanceService
             ];
         }
 
-        $today = now()->toDateString();
-        $record = AttendanceRecord::firstOrNew([
-            'tenant_id' => $employee->tenant_id,
-            'employee_id' => $employee->id,
-            'date' => $today,
-        ]);
+        return DB::transaction(function () use ($employee, $branch, $latitude, $longitude) {
+            $today = now()->toDateString();
+            $record = AttendanceRecord::where('tenant_id', $employee->tenant_id)
+                ->where('employee_id', $employee->id)
+                ->where('date', $today)
+                ->lockForUpdate()
+                ->first();
 
-        $action = 'clock_in';
-        if ($record->exists && $record->clock_in && !$record->clock_out) {
-            // Clock Out
-            $record->clock_out = now()->toTimeString();
-            $record->clock_out_latitude = $latitude;
-            $record->clock_out_longitude = $longitude;
-            $record->save();
-            $action = 'clock_out';
-        } else {
+            $nowTime = now()->toTimeString();
+
+            if ($record && $record->clock_in && $record->clock_out) {
+                return [
+                    'success' => false,
+                    'message' => 'Presensi masuk dan pulang Anda hari ini sudah lengkap tercatat.',
+                ];
+            }
+
+            if ($record && $record->clock_in && !$record->clock_out) {
+                // Clock Out (with overnight shift duration handling)
+                $startSec = strtotime($record->clock_in);
+                $endSec = strtotime($nowTime);
+                if ($endSec < $startSec) {
+                    $endSec += 86400;
+                }
+                $workHours = round(($endSec - $startSec) / 3600, 2);
+
+                $record->clock_out = $nowTime;
+                $record->clock_out_latitude = $latitude;
+                $record->clock_out_longitude = $longitude;
+                $record->work_hours = $workHours;
+                $record->save();
+
+                return [
+                    'success' => true,
+                    'action' => 'clock_out',
+                    'message' => "Presensi pulang via QR Kios berhasil dicatat pada pukul {$nowTime} ({$workHours} jam kerja).",
+                    'time' => now()->format('H:i:s'),
+                    'branch' => $branch->name,
+                    'record' => $record,
+                ];
+            }
+
             // Clock In
-            $record->clock_in = now()->toTimeString();
+            $record = $record ?? new AttendanceRecord([
+                'tenant_id' => $employee->tenant_id,
+                'employee_id' => $employee->id,
+                'date' => $today,
+            ]);
+
+            $record->clock_in = $nowTime;
             $record->clock_in_latitude = $latitude;
             $record->clock_in_longitude = $longitude;
-            $record->status = 'present';
+            $record->status = $nowTime > '08:45:00' ? 'late' : 'present';
+            $record->late_minutes = $nowTime > '08:45:00'
+                ? (int) round((strtotime($nowTime) - strtotime('08:30:00')) / 60)
+                : 0;
             $record->save();
-            $action = 'clock_in';
-        }
 
-        return [
-            'success' => true,
-            'action' => $action,
-            'message' => $action === 'clock_in' ? 'Presensi Masuk via QR Kios berhasil dicatat!' : 'Presensi Pulang via QR Kios berhasil dicatat!',
-            'time' => now()->format('H:i:s'),
-            'branch' => $branch->name,
-            'record' => $record,
-        ];
+            return [
+                'success' => true,
+                'action' => 'clock_in',
+                'message' => "Presensi masuk via QR Kios berhasil dicatat pada pukul {$nowTime}.",
+                'time' => now()->format('H:i:s'),
+                'branch' => $branch->name,
+                'record' => $record,
+            ];
+        });
     }
 
     /**

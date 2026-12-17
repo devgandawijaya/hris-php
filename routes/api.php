@@ -39,8 +39,8 @@ Route::post('/webhooks/midtrans', [App\Http\Controllers\Company\PaymentGatewayCo
 // OpenAPI 3.1.0 Specification JSON Document (Public endpoint for Swagger/Postman/OpenAPI tools)
 Route::get('/v1/openapi.json', [OpenApiController::class, 'spec'])->name('api.v1.openapi.json');
 
-// Enterprise REST API v1 (Secured with X-API-KEY / Bearer Token + Granular Scopes)
-Route::prefix('v1')->group(function () {
+// Enterprise REST API v1 (Secured with X-API-KEY / Bearer Token + Granular Scopes + Rate Limiting)
+Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
     // 1. Employees (Master Data & Inbound Sync)
     Route::get('/employees', [EmployeeApiController::class, 'index'])
         ->middleware(VerifyEnterpriseApiKey::class . ':employees:read')

@@ -20,7 +20,7 @@ class BipartiteController extends Controller
     public function index(Request $request): View
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $meetings = BipartiteMeeting::where('company_id', $company->id)
             ->latest('meeting_date')
@@ -32,7 +32,7 @@ class BipartiteController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $validated = $request->validate([
             'meeting_date' => ['required', 'date'],

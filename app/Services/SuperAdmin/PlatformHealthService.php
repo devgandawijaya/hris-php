@@ -12,6 +12,7 @@ use App\Models\AuditLog;
 use App\Models\Attendance;
 use App\Models\Payroll;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class PlatformHealthService
 {
@@ -20,7 +21,8 @@ class PlatformHealthService
      */
     public function getFinancialMetrics(): array
     {
-        $activeSubscriptions = Subscription::with('plan')
+        $activeSubscriptions = Subscription::withoutGlobalScopes()
+            ->with('plan')
             ->whereIn('status', ['active', 'trial'])
             ->get();
 
@@ -47,8 +49,8 @@ class PlatformHealthService
         $activeTenantCount = Tenant::where('status', 'active')->count();
         $arpu = $activeTenantCount > 0 ? ($mrr / $activeTenantCount) : 0.00;
 
-        $paidInvoicesSum = (float) SubscriptionInvoice::where('status', 'paid')->sum('amount');
-        $unpaidInvoicesSum = (float) SubscriptionInvoice::where('status', 'pending')->sum('amount');
+        $paidInvoicesSum = (float) SubscriptionInvoice::withoutGlobalScopes()->where('status', 'paid')->sum('amount');
+        $unpaidInvoicesSum = (float) SubscriptionInvoice::withoutGlobalScopes()->where('status', 'pending')->sum('amount');
 
         return [
             'mrr' => round($mrr, 2),
@@ -73,19 +75,34 @@ class PlatformHealthService
             $dbVersion = $pdo->getAttribute(\PDO::ATTR_SERVER_VERSION);
         } catch (\Throwable $e) {
             $dbConnected = false;
+            Log::error('PlatformHealthService database connectivity check failed', [
+                'driver' => config('database.default'),
+                'error' => $e->getMessage(),
+            ]);
         }
 
         $storageWritable = is_writable(storage_path());
 
-        // Approximate row counts for major enterprise tables
+        // Approximate row counts for major enterprise tables (guarded when DB is unreachable)
         $counts = [
-            'tenants' => Tenant::count(),
-            'users' => User::count(),
-            'employees' => Employee::withoutGlobalScopes()->count(),
-            'attendances' => Attendance::withoutGlobalScopes()->count(),
-            'payrolls' => Payroll::withoutGlobalScopes()->count(),
-            'audit_logs' => AuditLog::withoutGlobalScopes()->count(),
+            'tenants' => 0,
+            'users' => 0,
+            'employees' => 0,
+            'attendances' => 0,
+            'payrolls' => 0,
+            'audit_logs' => 0,
         ];
+
+        if ($dbConnected) {
+            $counts = [
+                'tenants' => Tenant::count(),
+                'users' => User::count(),
+                'employees' => Employee::withoutGlobalScopes()->count(),
+                'attendances' => Attendance::withoutGlobalScopes()->count(),
+                'payrolls' => Payroll::withoutGlobalScopes()->count(),
+                'audit_logs' => AuditLog::withoutGlobalScopes()->count(),
+            ];
+        }
 
         return [
             'php_version' => PHP_VERSION,

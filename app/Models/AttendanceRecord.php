@@ -19,6 +19,8 @@ class AttendanceRecord extends Model
         'clock_out',
         'clock_in_latitude',
         'clock_in_longitude',
+        'clock_out_latitude',
+        'clock_out_longitude',
         'clock_in_photo',
         'status',
         'late_minutes',
@@ -32,6 +34,8 @@ class AttendanceRecord extends Model
         return [
             'clock_in_latitude' => 'decimal:7',
             'clock_in_longitude' => 'decimal:7',
+            'clock_out_latitude' => 'decimal:7',
+            'clock_out_longitude' => 'decimal:7',
             'late_minutes' => 'integer',
             'early_out_minutes' => 'integer',
             'work_hours' => 'decimal:2',

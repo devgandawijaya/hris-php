@@ -109,7 +109,11 @@ class OffboardingClearanceController extends Controller
             'achievement_summary' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $letter = $this->clearanceService->issuePaklaring($clearance, $request->user(), $validated);
+        try {
+            $letter = $this->clearanceService->issuePaklaring($clearance, $request->user(), $validated);
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('company.clearances.show', $clearance)
             ->with('success', "Surat Pengalaman Kerja (Paklaring) {$letter->letter_number} berhasil diterbitkan.");

@@ -29,6 +29,16 @@ class TenantScope implements Scope
             } else {
                 $builder->where($table . '.tenant_id', '=', $tenantId);
             }
+            return;
+        }
+
+        // Defense-in-depth fail-closed guard for HTTP requests on tenant-protected routes
+        if (!app()->runningInConsole() && app()->bound('request')) {
+            $request = app('request');
+            $route = $request->route();
+            if ($route && in_array('tenant.access', $route->gatherMiddleware(), true)) {
+                $builder->whereRaw('1 = 0');
+            }
         }
     }
 }

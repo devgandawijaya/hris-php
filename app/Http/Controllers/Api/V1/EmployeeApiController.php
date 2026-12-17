@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\EmployeeResource;
 use App\Models\Company;
 use App\Models\Employee;
 use App\Tenancy\TenantManager;
@@ -41,11 +42,12 @@ class EmployeeApiController extends Controller
             });
         }
 
-        $employees = $query->paginate($request->query('per_page', 25));
+        $perPage = min(max((int) $request->query('per_page', 25), 1), 100);
+        $employees = $query->paginate($perPage);
 
         return response()->json([
             'success' => true,
-            'data' => $employees->items(),
+            'data' => EmployeeResource::collection($employees->items())->resolve($request),
             'meta' => [
                 'current_page' => $employees->currentPage(),
                 'total' => $employees->total(),
@@ -55,12 +57,12 @@ class EmployeeApiController extends Controller
         ]);
     }
 
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
         $tenant = $this->tenantManager->getTenant();
 
         $employee = Employee::where('tenant_id', $tenant->id)
-            ->with(['department', 'position', 'contracts'])
+            ->with(['department', 'position'])
             ->where(function ($q) use ($id) {
                 if (ctype_digit($id)) {
                     $q->where('id', (int) $id)->orWhere('employee_number', $id);
@@ -73,13 +75,13 @@ class EmployeeApiController extends Controller
         if (!$employee) {
             return response()->json([
                 'success' => false,
-                'message' => 'Employee not found.',
+                'message' => 'Data karyawan tidak ditemukan.',
             ], 404);
         }
 
         return response()->json([
             'success' => true,
-            'data' => $employee,
+            'data' => (new EmployeeResource($employee))->resolve($request),
         ]);
     }
 
@@ -108,7 +110,16 @@ class EmployeeApiController extends Controller
             'status' => 'nullable|in:active,suspended,resigned,terminated',
         ]);
 
-        $companyId = Company::where('tenant_id', $tenant->id)->value('id') ?? 1;
+        $companyId = Company::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->value('id');
+
+        if (!$companyId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Profil perusahaan untuk ruang kerja ini belum tersedia. Lengkapi profil perusahaan terlebih dahulu.',
+            ], 422);
+        }
 
         $validated['tenant_id'] = $tenant->id;
         $validated['company_id'] = $companyId;
@@ -120,8 +131,8 @@ class EmployeeApiController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => "Employee {$employee->full_name} ({$employee->employee_number}) created successfully.",
-            'data' => $employee->load(['department', 'position']),
+            'message' => "Karyawan {$employee->full_name} ({$employee->employee_number}) berhasil didaftarkan.",
+            'data' => (new EmployeeResource($employee->load(['department', 'position'])))->resolve($request),
         ], 201);
     }
 
@@ -142,7 +153,7 @@ class EmployeeApiController extends Controller
         if (!$employee) {
             return response()->json([
                 'success' => false,
-                'message' => 'Employee not found.',
+                'message' => 'Data karyawan tidak ditemukan.',
             ], 404);
         }
 
@@ -162,8 +173,8 @@ class EmployeeApiController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => "Employee {$employee->employee_number} updated successfully.",
-            'data' => $employee->fresh(['department', 'position']),
+            'message' => "Data karyawan {$employee->employee_number} berhasil diperbarui.",
+            'data' => (new EmployeeResource($employee->fresh(['department', 'position'])))->resolve($request),
         ]);
     }
 }

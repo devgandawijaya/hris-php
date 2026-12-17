@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
 
 class ReimbursementService
 {
@@ -25,7 +26,7 @@ class ReimbursementService
     ): Reimbursement {
         $receiptPath = null;
         if ($receipt) {
-            $receiptPath = $receipt->store("tenants/{$employee->tenant_id}/reimbursements", 'public');
+            $receiptPath = $receipt->store("tenants/{$employee->tenant_id}/reimbursements", 'local');
         }
 
         return Reimbursement::create([
@@ -46,12 +47,22 @@ class ReimbursementService
      */
     public function approveByManager(Reimbursement $reimbursement, User $manager): Reimbursement
     {
-        $reimbursement->update([
-            'status' => 'approved_manager',
-            'reviewed_by_manager_id' => $manager->id,
-        ]);
+        return DB::transaction(function () use ($reimbursement, $manager) {
+            /** @var Reimbursement $locked */
+            $locked = Reimbursement::withoutGlobalScopes()->whereKey($reimbursement->id)->lockForUpdate()->firstOrFail();
 
-        return $reimbursement;
+            if ($locked->status !== 'pending') {
+                throw new InvalidArgumentException('Hanya pengajuan reimbursement berstatus menunggu yang dapat disetujui atasan.');
+            }
+
+            $locked->update([
+                'status' => 'approved_manager',
+                'reviewed_by_manager_id' => $manager->id,
+            ]);
+
+            $reimbursement->refresh();
+            return $reimbursement;
+        });
     }
 
     /**
@@ -59,12 +70,22 @@ class ReimbursementService
      */
     public function approveByFinance(Reimbursement $reimbursement, User $financeUser): Reimbursement
     {
-        $reimbursement->update([
-            'status' => 'approved_finance',
-            'reviewed_by_finance_id' => $financeUser->id,
-        ]);
+        return DB::transaction(function () use ($reimbursement, $financeUser) {
+            /** @var Reimbursement $locked */
+            $locked = Reimbursement::withoutGlobalScopes()->whereKey($reimbursement->id)->lockForUpdate()->firstOrFail();
 
-        return $reimbursement;
+            if (!in_array($locked->status, ['pending', 'approved_manager'], true)) {
+                throw new InvalidArgumentException('Pengajuan reimbursement ini tidak berada dalam tahap yang dapat disetujui tim keuangan.');
+            }
+
+            $locked->update([
+                'status' => 'approved_finance',
+                'reviewed_by_finance_id' => $financeUser->id,
+            ]);
+
+            $reimbursement->refresh();
+            return $reimbursement;
+        });
     }
 
     /**
@@ -72,12 +93,27 @@ class ReimbursementService
      */
     public function reject(Reimbursement $reimbursement, User $reviewer, string $reason): Reimbursement
     {
-        $reimbursement->update([
-            'status' => 'rejected',
-            'rejection_reason' => $reason,
-        ]);
+        return DB::transaction(function () use ($reimbursement, $reason) {
+            /** @var Reimbursement $locked */
+            $locked = Reimbursement::withoutGlobalScopes()->whereKey($reimbursement->id)->lockForUpdate()->firstOrFail();
 
-        return $reimbursement;
+            if ($locked->status === 'paid') {
+                throw new InvalidArgumentException('Pengajuan reimbursement yang sudah dibayarkan tidak dapat ditolak.');
+            }
+
+            if ($locked->status === 'rejected') {
+                throw new InvalidArgumentException('Pengajuan reimbursement ini sudah ditolak sebelumnya.');
+            }
+
+            $locked->update([
+                'status' => 'rejected',
+                'rejection_reason' => $reason,
+                'payroll_id' => null,
+            ]);
+
+            $reimbursement->refresh();
+            return $reimbursement;
+        });
     }
 
     /**
@@ -85,12 +121,26 @@ class ReimbursementService
      */
     public function markAsPaid(Reimbursement $reimbursement): Reimbursement
     {
-        $reimbursement->update([
-            'status' => 'paid',
-            'paid_at' => now(),
-        ]);
+        return DB::transaction(function () use ($reimbursement) {
+            /** @var Reimbursement $locked */
+            $locked = Reimbursement::withoutGlobalScopes()->whereKey($reimbursement->id)->lockForUpdate()->firstOrFail();
 
-        return $reimbursement;
+            if ($locked->status !== 'approved_finance') {
+                throw new InvalidArgumentException('Hanya pengajuan reimbursement yang telah disetujui tim keuangan yang dapat dibayarkan.');
+            }
+
+            if ($locked->payroll_id !== null) {
+                throw new InvalidArgumentException('Reimbursement ini sudah tertaut pada proses payroll sehingga tidak dapat dibayarkan secara terpisah.');
+            }
+
+            $locked->update([
+                'status' => 'paid',
+                'paid_at' => now(),
+            ]);
+
+            $reimbursement->refresh();
+            return $reimbursement;
+        });
     }
 }
 

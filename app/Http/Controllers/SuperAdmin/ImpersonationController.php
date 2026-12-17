@@ -38,7 +38,7 @@ class ImpersonationController extends Controller
         }
     }
 
-    public function leave(): RedirectResponse
+    public function leave(Request $request): RedirectResponse
     {
         $tenantId = session('impersonated_tenant_id');
         $superAdmin = $this->impersonationService->leaveImpersonation();
@@ -51,6 +51,12 @@ class ImpersonationController extends Controller
             return redirect($redirect)->with('success', 'Sesi impersonasi selesai. Anda telah kembali ke Portal Super Admin.');
         }
 
-        return redirect()->route('super.admin.dashboard');
+        $user = $request->user();
+        if ($user && $user->is_super_admin) {
+            return redirect()->route('super.admin.dashboard');
+        }
+
+        return redirect()->route($user && $user->hasManagementAccess() ? 'company.dashboard' : 'ess.dashboard')
+            ->with('info', 'Tidak ada sesi impersonasi yang sedang aktif.');
     }
 }

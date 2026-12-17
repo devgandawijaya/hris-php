@@ -225,7 +225,7 @@ class WltkComplianceService
 
         $output = fopen('php://temp', 'r+');
         foreach ($data as $row) {
-            fputcsv($output, $row);
+            fputcsv($output, \App\Support\CsvSanitizer::row($row));
         }
         rewind($output);
         $csv = stream_get_contents($output);

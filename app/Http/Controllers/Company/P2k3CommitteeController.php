@@ -22,7 +22,7 @@ class P2k3CommitteeController extends Controller
     public function index(Request $request): View
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $activeWorkforce = Employee::where('company_id', $company->id)->where('status', 'active')->count();
         $complianceAssessment = $this->p2k3Service->assessMandatoryCompliance($company, $activeWorkforce, true);
@@ -45,7 +45,7 @@ class P2k3CommitteeController extends Controller
     public function storeCommittee(Request $request): RedirectResponse
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $validated = $request->validate([
             'decree_number' => 'required|string|max:100',

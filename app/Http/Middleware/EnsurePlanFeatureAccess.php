@@ -24,7 +24,18 @@ class EnsurePlanFeatureAccess
             $tenant = $tenantId ? Tenant::find($tenantId) : null;
         }
 
-        if ($tenant && !$this->planGatingService->hasFeature($tenant, $featureKey)) {
+        if (!$tenant) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Ruang kerja perusahaan aktif tidak ditemukan. Silakan masuk kembali.',
+                ], 403);
+            }
+
+            abort(403, 'Ruang kerja perusahaan aktif tidak ditemukan. Silakan masuk kembali.');
+        }
+
+        if (!$this->planGatingService->hasFeature($tenant, $featureKey)) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,

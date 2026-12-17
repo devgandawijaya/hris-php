@@ -83,7 +83,8 @@ class FwaController extends Controller
         // Auto approve if entered by admin
         $this->fwaService->processApproval($schedule, $request->user(), true);
 
-        return redirect()->back()->with('success', "Jadwal kerja {$validated['work_mode']} untuk {$employee->full_name} berhasil dijadwalkan.");
+        $modeLabel = strtoupper($validated['work_mode']);
+        return redirect()->back()->with('success', "Jadwal kerja {$modeLabel} untuk {$employee->full_name} berhasil dijadwalkan.");
     }
 
     public function approve(Request $request, FwaSchedule $schedule): RedirectResponse
@@ -98,6 +99,7 @@ class FwaController extends Controller
         $this->fwaService->processApproval($schedule, $request->user(), $isApproved);
 
         $statusMsg = $isApproved ? 'disetujui' : 'ditolak';
-        return redirect()->back()->with('success', "Permohonan jadwal kerja {$schedule->work_mode} berhasil {$statusMsg}.");
+        $modeLabel = strtoupper((string) $schedule->work_mode);
+        return redirect()->back()->with('success', "Permohonan jadwal kerja {$modeLabel} berhasil {$statusMsg}.");
     }
 }

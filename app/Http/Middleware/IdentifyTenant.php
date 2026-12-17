@@ -8,6 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 use App\Tenancy\TenantManager;
 use App\Models\Tenant;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\View;
 
 class IdentifyTenant
@@ -17,20 +18,42 @@ class IdentifyTenant
     public function handle(Request $request, Closure $next): Response
     {
         $tenantId = null;
+        $user = Auth::user();
 
-        // 1. Resolve by header if present
-        if ($request->hasHeader('X-Tenant-ID')) {
-            $tenantId = $request->header('X-Tenant-ID');
+        // Never bind a tenant context when a Super Admin browses platform routes outside impersonation
+        $isSuperAdminPlatformRoute = $user
+            && $user->is_super_admin
+            && !$request->session()->has('impersonator_super_admin_id')
+            && $request->is('super-admin*');
+
+        if ($isSuperAdminPlatformRoute) {
+            $this->tenantManager->setCurrentTenant(null);
+            Log::shareContext(['user_id' => $user->id, 'tenant_id' => null]);
+
+            return $next($request);
         }
-        // 2. Resolve by session
-        elseif ($request->session()->has('active_tenant_id')) {
-            $tenantId = $request->session()->get('active_tenant_id');
+
+        // 1. Resolve by session (only trusted server-side state, never untrusted X-Tenant-ID header on web)
+        if ($request->hasSession() && $request->session()->has('active_tenant_id')) {
+            $sessionTenantId = (int) $request->session()->get('active_tenant_id');
+
+            // Verify authenticated non-super-admin user still belongs to this session tenant
+            if (
+                !$user
+                || $user->is_super_admin
+                || $request->session()->has('impersonator_super_admin_id')
+                || $user->tenants()->where('tenants.id', $sessionTenantId)->exists()
+            ) {
+                $tenantId = $sessionTenantId;
+            } else {
+                $request->session()->forget('active_tenant_id');
+            }
         }
-        // 3. Resolve by authenticated user
-        elseif (Auth::check()) {
-            $user = Auth::user();
+
+        // 2. Fallback to authenticated user's active tenant or first accessible tenant
+        if (!$tenantId && $user) {
             if ($user->active_tenant_id) {
-                $tenantId = $user->active_tenant_id;
+                $tenantId = (int) $user->active_tenant_id;
             } else {
                 $tenantUser = $user->tenants()->first();
                 $tenantId = $tenantUser?->id;
@@ -42,15 +65,22 @@ class IdentifyTenant
             if ($tenant) {
                 $this->tenantManager->setCurrentTenant($tenant);
 
-                // Keep session synchronized so controllers reading session('active_tenant_id') never get null
-                if ($request->hasSession() && $request->session()->get('active_tenant_id') !== $tenant->id) {
+                // Synchronize server-resolved tenant into session for authenticated users
+                if ($user && $request->hasSession() && (int) $request->session()->get('active_tenant_id') !== (int) $tenant->id) {
                     $request->session()->put('active_tenant_id', $tenant->id);
                 }
+
+                Log::shareContext([
+                    'tenant_id' => $tenant->id,
+                    'user_id' => $user?->id,
+                ]);
 
                 // Share globally with Blade views
                 View::share('currentTenant', $tenant);
                 View::share('currentCompany', $this->tenantManager->getCompany());
             }
+        } elseif ($user) {
+            Log::shareContext(['user_id' => $user->id]);
         }
 
         return $next($request);

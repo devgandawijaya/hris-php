@@ -14,11 +14,11 @@ use Illuminate\Support\Collection;
 class SkillMatrixService
 {
     /**
-     * Calculate competency gaps and matching score for an employee against their position requirements.
+     * Calculate competency gaps and matching score for an employee against their own or a target position.
      */
-    public function calculateEmployeeSkillGap(Employee $employee): array
+    public function calculateEmployeeSkillGap(Employee $employee, ?Position $targetPosition = null): array
     {
-        $position = $employee->position;
+        $position = $targetPosition ?? $employee->position;
         if (!$position) {
             return [
                 'has_requirements' => false,
@@ -159,7 +159,7 @@ class SkillMatrixService
     }
 
     /**
-     * Get department-wide competency health overview
+     * Get department-wide competency health overview (batched to avoid N+1 queries).
      */
     public function getDepartmentCompetencyOverview(int $tenantId, ?int $departmentId = null): array
     {
@@ -178,17 +178,60 @@ class SkillMatrixService
             ];
         }
 
+        $positionIds = $employees->pluck('position_id')->filter()->unique()->values();
+        $employeeIds = $employees->pluck('id')->values();
+
+        $requirementsByPosition = PositionSkillRequirement::whereIn('position_id', $positionIds)
+            ->get()
+            ->groupBy('position_id');
+
+        $skillsByEmployee = EmployeeSkill::whereIn('employee_id', $employeeIds)
+            ->get()
+            ->groupBy('employee_id');
+
         $totalScore = 0;
         $highReadiness = 0;
         $gapCount = 0;
 
         foreach ($employees as $emp) {
-            $res = $this->calculateEmployeeSkillGap($emp);
-            $totalScore += $res['overall_match_percentage'];
-            if ($res['overall_match_percentage'] >= 80) {
+            if (!$emp->position_id) {
+                continue;
+            }
+
+            $reqs = $requirementsByPosition->get($emp->position_id, collect());
+            if ($reqs->isEmpty()) {
+                $matchPct = 100.0;
+                $totalScore += $matchPct;
+                $highReadiness++;
+                continue;
+            }
+
+            $empSkills = $skillsByEmployee->get($emp->id, collect())->keyBy('skill_id');
+            $totalRequiredPoints = 0;
+            $totalEarnedPoints = 0;
+            $metCount = 0;
+
+            foreach ($reqs as $req) {
+                $currentLevel = (int) ($empSkills->get($req->skill_id)?->current_level ?? 0);
+                $requiredLevel = (int) $req->required_level;
+
+                if ($currentLevel >= $requiredLevel) {
+                    $metCount++;
+                }
+
+                $totalRequiredPoints += $requiredLevel;
+                $totalEarnedPoints += min($currentLevel, $requiredLevel);
+            }
+
+            $matchPct = $totalRequiredPoints > 0
+                ? round(($totalEarnedPoints / $totalRequiredPoints) * 100, 1)
+                : 100.0;
+
+            $totalScore += $matchPct;
+            if ($matchPct >= 80) {
                 $highReadiness++;
             }
-            if ($res['has_requirements'] && $res['met_requirements'] < $res['total_requirements']) {
+            if ($metCount < $reqs->count()) {
                 $gapCount++;
             }
         }

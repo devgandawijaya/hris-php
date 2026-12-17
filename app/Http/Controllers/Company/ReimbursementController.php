@@ -80,37 +80,67 @@ class ReimbursementController extends Controller
 
     public function approveManager(Reimbursement $reimbursement): RedirectResponse
     {
-        $user = Auth::user();
-        $this->reimbursementService->approveByManager($reimbursement, $user);
+        try {
+            $this->reimbursementService->approveByManager($reimbursement, Auth::user());
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
-        return back()->with('success', 'Pengajuan reimbursement telah disetujui Manajer dan diteruskan ke Finance.');
+        return back()->with('success', 'Pengajuan reimbursement telah disetujui Manajer dan diteruskan ke Keuangan.');
     }
 
     public function approveFinance(Reimbursement $reimbursement): RedirectResponse
     {
-        $user = Auth::user();
-        $this->reimbursementService->approveByFinance($reimbursement, $user);
+        try {
+            $this->reimbursementService->approveByFinance($reimbursement, Auth::user());
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
-        return back()->with('success', 'Pengajuan reimbursement telah disetujui Finance dan siap dicairkan atau digabung ke payroll.');
+        return back()->with('success', 'Pengajuan reimbursement telah disetujui Keuangan dan siap dicairkan atau digabung ke penggajian.');
     }
 
     public function reject(Request $request, Reimbursement $reimbursement): RedirectResponse
     {
-        $user = Auth::user();
         $validated = $request->validate([
             'reason' => 'required|string|max:500',
         ]);
 
-        $this->reimbursementService->reject($reimbursement, $user, $validated['reason']);
+        try {
+            $this->reimbursementService->reject($reimbursement, Auth::user(), $validated['reason']);
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', 'Pengajuan reimbursement telah ditolak.');
     }
 
     public function pay(Reimbursement $reimbursement): RedirectResponse
     {
-        $this->reimbursementService->markAsPaid($reimbursement);
+        try {
+            $this->reimbursementService->markAsPaid($reimbursement);
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
-        return back()->with('success', 'Reimbursement telah ditandai Lunas / Dibayarkan secara tunai/transfer langsung.');
+        return back()->with('success', 'Reimbursement telah ditandai lunas dan dibayarkan secara langsung.');
+    }
+
+    public function downloadReceipt(Reimbursement $reimbursement)
+    {
+        if (!$reimbursement->receipt_path) {
+            abort(404, 'Bukti kuitansi reimbursement belum tersedia.');
+        }
+
+        $disk = \Illuminate\Support\Facades\Storage::disk('local')->exists($reimbursement->receipt_path)
+            ? 'local'
+            : 'public';
+
+        if (!\Illuminate\Support\Facades\Storage::disk($disk)->exists($reimbursement->receipt_path)) {
+            abort(404, 'Berkas bukti kuitansi tidak ditemukan di penyimpanan.');
+        }
+
+        return \Illuminate\Support\Facades\Storage::disk($disk)->download($reimbursement->receipt_path);
     }
 }
 

@@ -129,7 +129,7 @@ class KirkpatrickTrainingController extends Controller
     public function printCertificate(TrainingCertificate $certificate): View
     {
         $tenant = $this->tenantManager->getTenant();
-        $company = Company::where('tenant_id', $tenant->id)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenant->id);
         $certificate->load('enrollment.employee.department');
         return view('company.training.certificate', compact('company', 'certificate'));
     }

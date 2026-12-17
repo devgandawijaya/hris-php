@@ -132,16 +132,20 @@ class RecruitmentController extends Controller
             'basic_salary' => 'required|numeric|min:0',
         ]);
 
-        $company = $tenant->companies()->first();
+        $company = $this->tenantManager->requireCompany($tenant->id);
 
-        $employee = $this->recruitmentService->convertToEmployee(
-            $application,
-            $company->id,
-            $validated
-        );
+        try {
+            $employee = $this->recruitmentService->convertToEmployee(
+                $application,
+                $company->id,
+                $validated
+            );
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('company.employees.show', $employee->id)
-            ->with('success', "Kandidat {$employee->full_name} berhasil dikonversi menjadi Karyawan resmi (NIK: {$employee->employee_number}).");
+            ->with('success', "Kandidat {$employee->full_name} berhasil dikonversi menjadi karyawan resmi (NIK: {$employee->employee_number}).");
     }
 }
 

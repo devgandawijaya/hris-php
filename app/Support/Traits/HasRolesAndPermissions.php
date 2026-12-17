@@ -30,12 +30,28 @@ trait HasRolesAndPermissions
             return $this->roles()->get();
         }
 
-        return $this->roles()
+        $roles = $this->roles()
             ->where(function ($query) use ($activeTenantId) {
-                $query->wherePivot('tenant_id', $activeTenantId)
+                $query->where('user_roles.tenant_id', $activeTenantId)
                     ->orWhereNull('user_roles.tenant_id');
             })
             ->get();
+
+        // Also include the primary role stored on tenant_user_access.role_id pivot for consistency
+        if (method_exists($this, 'tenants')) {
+            $tenantPivotRoleId = $this->tenants()
+                ->where('tenants.id', $activeTenantId)
+                ->value('tenant_user_access.role_id');
+
+            if ($tenantPivotRoleId && !$roles->contains('id', $tenantPivotRoleId)) {
+                $pivotRole = Role::withoutGlobalScopes()->find($tenantPivotRoleId);
+                if ($pivotRole) {
+                    $roles->push($pivotRole);
+                }
+            }
+        }
+
+        return $roles;
     }
 
     /**

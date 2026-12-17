@@ -6,7 +6,9 @@ use App\Models\PaymentGatewayTransaction;
 use App\Models\SubscriptionInvoice;
 use App\Services\Billing\SubscriptionBillingService;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 
 class PaymentGatewayService
 {
@@ -22,8 +24,24 @@ class PaymentGatewayService
         string $gateway = 'midtrans',
         string $paymentType = 'qris'
     ): PaymentGatewayTransaction {
-        $orderId = 'ORDER-' . $invoice->invoice_number . '-' . time();
-        $grossAmount = (float) $invoice->total_amount;
+        if ($invoice->status === 'paid') {
+            throw new InvalidArgumentException('Tagihan ini sudah berstatus lunas sehingga tidak perlu dibayar kembali.');
+        }
+
+        // Reuse existing pending transaction for the same invoice & payment type to prevent duplicate rows on page refresh
+        $existingPending = PaymentGatewayTransaction::where('subscription_invoice_id', $invoice->id)
+            ->where('gateway_provider', $gateway)
+            ->where('payment_type', $paymentType)
+            ->where('transaction_status', 'pending')
+            ->latest()
+            ->first();
+
+        if ($existingPending) {
+            return $existingPending;
+        }
+
+        $orderId = 'ORDER-' . $invoice->invoice_number . '-' . time() . '-' . strtoupper(bin2hex(random_bytes(2)));
+        $grossAmount = (float) ($invoice->total_amount > 0 ? $invoice->total_amount : $invoice->amount);
 
         // Simulated Snap token and payment url for sandbox/production
         $snapToken = 'SNAP-' . strtoupper(bin2hex(random_bytes(16)));
@@ -55,7 +73,7 @@ class PaymentGatewayService
     }
 
     /**
-     * Handle Midtrans HTTP notification webhook with SHA512 signature verification.
+     * Handle Midtrans HTTP notification webhook with fail-closed SHA512 signature verification & strict idempotency.
      */
     public function handleMidtransWebhook(array $payload, ?string $serverKey = null): ?PaymentGatewayTransaction
     {
@@ -63,65 +81,115 @@ class PaymentGatewayService
         $statusCode = $payload['status_code'] ?? null;
         $grossAmount = $payload['gross_amount'] ?? null;
         $transactionStatus = $payload['transaction_status'] ?? null;
+        $fraudStatus = $payload['fraud_status'] ?? null;
         $signatureKey = $payload['signature_key'] ?? null;
 
-        if (!$orderId) {
+        // Fail-closed: reject all webhooks when Midtrans server key is not configured
+        if (empty($serverKey)) {
+            Log::error('Midtrans Webhook rejected: server key is not configured.', [
+                'order_id' => $orderId,
+            ]);
             return null;
         }
 
-        $transaction = PaymentGatewayTransaction::where('order_id', $orderId)->first();
-        if (!$transaction) {
+        if (!$orderId || !$statusCode || $grossAmount === null || empty($signatureKey)) {
+            Log::warning('Midtrans Webhook rejected: missing required signature fields.', [
+                'order_id' => $orderId,
+            ]);
             return null;
         }
 
-        // Verify mandatory SHA512 signature whenever server key is configured
-        if ($serverKey) {
-            if (empty($signatureKey)) {
-                Log::warning("Midtrans Webhook Missing Signature for Order {$orderId}");
+        $expectedSignature = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
+        if (!hash_equals($expectedSignature, (string) $signatureKey)) {
+            Log::warning('Midtrans Webhook rejected: invalid SHA512 signature.', [
+                'order_id' => $orderId,
+            ]);
+            return null;
+        }
+
+        return DB::transaction(function () use ($orderId, $grossAmount, $transactionStatus, $fraudStatus, $payload) {
+            /** @var PaymentGatewayTransaction|null $transaction */
+            $transaction = PaymentGatewayTransaction::withoutGlobalScopes()
+                ->where('order_id', $orderId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$transaction) {
                 return null;
             }
 
-            $expectedSignature = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
-            if (!hash_equals($expectedSignature, (string) $signatureKey)) {
-                Log::warning("Midtrans Webhook Invalid Signature for Order {$orderId}");
+            // Verify gross amount matches expected transaction amount
+            if (abs((float) $grossAmount - (float) $transaction->gross_amount) > 0.01) {
+                Log::warning('Midtrans Webhook rejected: gross_amount mismatch.', [
+                    'order_id' => $orderId,
+                    'expected' => (float) $transaction->gross_amount,
+                    'received' => (float) $grossAmount,
+                ]);
                 return null;
             }
-        }
 
-        $transaction->transaction_id = $payload['transaction_id'] ?? $transaction->transaction_id;
-        $transaction->raw_payload = $payload;
-
-        if (in_array($transactionStatus, ['settlement', 'capture'])) {
-            $transaction->transaction_status = 'settlement';
-            $transaction->paid_at = Carbon::now();
-            $transaction->save();
-
-            // Mark invoice paid and extend subscription
-            if ($transaction->invoice) {
-                $this->billingService->markInvoicePaid($transaction->invoice, $transaction->payment_type);
+            // Strict idempotency: already settled transactions must not be processed again
+            if ($transaction->transaction_status === 'settlement') {
+                return $transaction;
             }
-        } elseif (in_array($transactionStatus, ['cancel', 'deny', 'expire'])) {
-            $transaction->transaction_status = $transactionStatus;
-            $transaction->save();
-        }
 
-        return $transaction;
+            $transaction->transaction_id = $payload['transaction_id'] ?? $transaction->transaction_id;
+            $transaction->raw_payload = $payload;
+
+            $isCaptureAccepted = $transactionStatus === 'capture' && ($fraudStatus === null || $fraudStatus === 'accept');
+            if ($transactionStatus === 'settlement' || $isCaptureAccepted) {
+                $transaction->transaction_status = 'settlement';
+                $transaction->paid_at = Carbon::now();
+                $transaction->save();
+
+                $invoice = SubscriptionInvoice::withoutGlobalScopes()->find($transaction->subscription_invoice_id);
+                if ($invoice) {
+                    $this->billingService->markInvoicePaid($invoice, $transaction->payment_type);
+                    app(\App\Services\Security\AuditService::class)->log(
+                        $invoice->tenant_id,
+                        null,
+                        'subscription_invoice_paid_webhook',
+                        SubscriptionInvoice::class,
+                        $invoice->id,
+                        ['status' => 'pending'],
+                        ['status' => 'paid', 'order_id' => $orderId, 'payment_type' => $transaction->payment_type]
+                    );
+                }
+            } elseif (in_array($transactionStatus, ['cancel', 'deny', 'expire'], true)) {
+                $transaction->transaction_status = $transactionStatus;
+                $transaction->save();
+            }
+
+            return $transaction;
+        });
     }
 
     /**
-     * Instant sandbox payment settlement for tests & local verification.
+     * Instant sandbox payment settlement for tests & local verification (idempotent).
      */
     public function simulateSandboxPayment(PaymentGatewayTransaction $transaction): PaymentGatewayTransaction
     {
-        $transaction->transaction_status = 'settlement';
-        $transaction->transaction_id = 'MIDTRANS-SETTLED-' . strtoupper(bin2hex(random_bytes(6)));
-        $transaction->paid_at = Carbon::now();
-        $transaction->save();
+        return DB::transaction(function () use ($transaction) {
+            $locked = PaymentGatewayTransaction::withoutGlobalScopes()
+                ->whereKey($transaction->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($transaction->invoice) {
-            $this->billingService->markInvoicePaid($transaction->invoice, $transaction->payment_type);
-        }
+            if ($locked->transaction_status === 'settlement') {
+                return $locked;
+            }
 
-        return $transaction;
+            $locked->transaction_status = 'settlement';
+            $locked->transaction_id = 'MIDTRANS-SETTLED-' . strtoupper(bin2hex(random_bytes(6)));
+            $locked->paid_at = Carbon::now();
+            $locked->save();
+
+            $invoice = SubscriptionInvoice::withoutGlobalScopes()->find($locked->subscription_invoice_id);
+            if ($invoice) {
+                $this->billingService->markInvoicePaid($invoice, $locked->payment_type);
+            }
+
+            return $locked;
+        });
     }
 }

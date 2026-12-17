@@ -92,7 +92,8 @@ class CareerTransitionsAndSeverancePhase7Test extends TestCase
             'role_id' => $hrRole->id,
             'is_super_admin' => false,
         ]);
-        $this->hrUser->tenants()->attach($this->tenant->id);
+        $this->hrUser->tenants()->attach($this->tenant->id, ['role_id' => $hrRole->id, 'is_owner' => false]);
+        $this->hrUser->assignRole($hrRole, $this->tenant->id);
 
         $this->empUser = User::create([
             'name' => 'Bambang Sudirman',

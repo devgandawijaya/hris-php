@@ -20,14 +20,18 @@ class SubscriptionBillingService
         Subscription $subscription,
         float $amount,
         float $taxAmount = 0.0,
-        ?string $paymentMethod = null
+        ?string $paymentMethod = null,
+        ?int $targetPlanId = null,
+        ?string $targetBillingCycle = null
     ): SubscriptionInvoice {
-        $seq = str_pad(SubscriptionInvoice::where('tenant_id', $subscription->tenant_id)->count() + 1, 4, '0', STR_PAD_LEFT);
-        $invoiceNumber = 'INV-' . date('Ym') . '-' . $seq;
+        $seq = str_pad(SubscriptionInvoice::withoutGlobalScopes()->where('tenant_id', $subscription->tenant_id)->count() + 1, 4, '0', STR_PAD_LEFT);
+        $invoiceNumber = 'INV-' . date('Ym') . '-' . $seq . '-' . strtoupper(substr(bin2hex(random_bytes(2)), 0, 4));
 
         return SubscriptionInvoice::create([
             'tenant_id' => $subscription->tenant_id,
             'subscription_id' => $subscription->id,
+            'target_plan_id' => $targetPlanId,
+            'target_billing_cycle' => $targetBillingCycle,
             'invoice_number' => $invoiceNumber,
             'amount' => $amount,
             'tax_amount' => $taxAmount,
@@ -39,57 +43,84 @@ class SubscriptionBillingService
     }
 
     /**
-     * Process payment and activate/extend subscription.
+     * Process payment and activate/extend subscription (idempotent with pessimistic locking).
      */
     public function markInvoicePaid(SubscriptionInvoice $invoice, string $paymentMethod): SubscriptionInvoice
     {
         return DB::transaction(function () use ($invoice, $paymentMethod) {
-            $invoice->update([
+            /** @var SubscriptionInvoice $lockedInvoice */
+            $lockedInvoice = SubscriptionInvoice::withoutGlobalScopes()
+                ->whereKey($invoice->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Strict idempotency guard: prevent double-extending subscription on replayed callbacks
+            if ($lockedInvoice->status === 'paid') {
+                return $lockedInvoice;
+            }
+
+            $lockedInvoice->update([
                 'status' => 'paid',
                 'paid_at' => Carbon::now(),
                 'payment_method' => $paymentMethod,
             ]);
 
-            $sub = $invoice->subscription;
+            $sub = Subscription::withoutGlobalScopes()
+                ->whereKey($lockedInvoice->subscription_id)
+                ->lockForUpdate()
+                ->first();
+
             if ($sub) {
+                $effectiveCycle = $lockedInvoice->target_billing_cycle ?: $sub->billing_cycle;
                 $now = Carbon::now();
                 $startsAt = $sub->ends_at && $sub->ends_at->isFuture() ? $sub->ends_at : $now;
-                $endsAt = $sub->billing_cycle === 'yearly' ? $startsAt->copy()->addYear() : $startsAt->copy()->addMonth();
+                $endsAt = $effectiveCycle === 'yearly' ? $startsAt->copy()->addYear() : $startsAt->copy()->addMonth();
 
-                $sub->update([
+                $subUpdate = [
                     'status' => 'active',
                     'starts_at' => $sub->starts_at ?? $now,
                     'ends_at' => $endsAt,
                     'trial_ends_at' => null,
-                ]);
+                ];
+
+                if ($lockedInvoice->target_plan_id) {
+                    $subUpdate['plan_id'] = $lockedInvoice->target_plan_id;
+                }
+                if ($lockedInvoice->target_billing_cycle) {
+                    $subUpdate['billing_cycle'] = $lockedInvoice->target_billing_cycle;
+                }
+
+                $sub->update($subUpdate);
             }
 
             // Ensure expired or trial tenant is reactivated immediately once invoice is paid
-            if ($invoice->tenant_id) {
-                Tenant::where('id', $invoice->tenant_id)
+            if ($lockedInvoice->tenant_id) {
+                Tenant::where('id', $lockedInvoice->tenant_id)
                     ->whereIn('status', ['expired', 'trial'])
                     ->update(['status' => 'active']);
             }
 
-            return $invoice->fresh();
+            return $lockedInvoice->fresh();
         });
     }
 
     /**
-     * Upgrade or change subscription plan and issue invoice.
+     * Issue pending invoice for plan change; actual plan upgrade takes effect ONLY after payment confirmation.
      */
     public function changePlan(Subscription $subscription, SubscriptionPlan $newPlan, string $cycle = 'monthly'): SubscriptionInvoice
     {
         return DB::transaction(function () use ($subscription, $newPlan, $cycle) {
-            $subscription->update([
-                'plan_id' => $newPlan->id,
-                'billing_cycle' => $cycle,
-            ]);
-
             $price = $cycle === 'yearly' ? (float) $newPlan->price_yearly : (float) $newPlan->price_monthly;
             $tax = round($price * 0.11, 2); // PPN 11%
 
-            return $this->createInvoice($subscription, $price, $tax);
+            return $this->createInvoice(
+                $subscription,
+                $price,
+                $tax,
+                null,
+                $newPlan->id,
+                $cycle
+            );
         });
     }
 

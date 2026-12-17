@@ -8,6 +8,7 @@ use App\Models\VoluntarySeparationProgram;
 use App\Models\VssApplication;
 use App\Models\DplkParticipation;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class VoluntarySeparationService
@@ -95,40 +96,64 @@ class VoluntarySeparationService
     }
 
     /**
-     * Approve VSS Application.
+     * Approve VSS Application atomically with quota & state guards.
      */
     public function approveApplication(VssApplication $application, int $approvedByUserId, ?string $effectiveDate = null): VssApplication
     {
-        $settlementDate = $effectiveDate ?? Carbon::now()->addDays(15)->toDateString();
+        return DB::transaction(function () use ($application, $approvedByUserId, $effectiveDate) {
+            /** @var VssApplication $lockedApp */
+            $lockedApp = VssApplication::withoutGlobalScopes()
+                ->whereKey($application->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $application->update([
-            'status' => 'approved',
-            'approved_by_user_id' => $approvedByUserId,
-            'settlement_effective_date' => $settlementDate,
-        ]);
+            if ($lockedApp->status !== 'submitted') {
+                throw new InvalidArgumentException('Permohonan pensiun dini sukarela ini sudah diproses sebelumnya.');
+            }
 
-        $program = $application->program;
-        $program->increment('approved_applicants_count');
+            /** @var VoluntarySeparationProgram $program */
+            $program = VoluntarySeparationProgram::withoutGlobalScopes()
+                ->whereKey($lockedApp->voluntary_separation_program_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        // Synchronize employee lifecycle so approved VSS employees do not stay active on payroll
-        $employee = $application->employee;
-        if ($employee && $employee->status === 'active') {
-            $employee->update([
-                'status' => 'inactive',
-                'resigned_date' => $settlementDate,
-                'termination_date' => $settlementDate,
-                'end_date' => $settlementDate,
+            if ((int) $program->approved_applicants_count >= (int) $program->max_quota) {
+                throw new InvalidArgumentException('Kuota program pensiun dini sukarela telah terpenuhi.');
+            }
+
+            $settlementDate = $effectiveDate
+                ? Carbon::parse($effectiveDate)->toDateString()
+                : Carbon::now()->addDays(15)->toDateString();
+
+            $lockedApp->update([
+                'status' => 'approved',
+                'approved_by_user_id' => $approvedByUserId,
+                'settlement_effective_date' => $settlementDate,
             ]);
 
-            $employee->employmentContracts()
-                ->where('status', 'active')
-                ->update([
-                    'status' => 'terminated',
+            $program->increment('approved_applicants_count');
+
+            // Synchronize employee lifecycle so approved VSS employees do not stay active on payroll
+            $employee = $lockedApp->employee;
+            if ($employee && $employee->status === 'active') {
+                $employee->update([
+                    'status' => 'resigned',
+                    'resigned_date' => $settlementDate,
+                    'termination_date' => $settlementDate,
                     'end_date' => $settlementDate,
                 ]);
-        }
 
-        return $application;
+                $employee->employmentContracts()
+                    ->where('status', 'active')
+                    ->update([
+                        'status' => 'terminated',
+                        'end_date' => $settlementDate,
+                    ]);
+            }
+
+            $application->refresh();
+            return $application;
+        });
     }
 
     /**

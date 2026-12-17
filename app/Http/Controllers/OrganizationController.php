@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use App\Models\Department;
 use App\Models\Position;
 use App\Models\Branch;
@@ -16,8 +17,12 @@ class OrganizationController extends Controller
 
     public function index(): View
     {
-        $departments = Department::with(['parent', 'positions', 'employees'])->get();
-        $positions = Position::with(['department', 'employees'])->get();
+        $departments = Department::with(['parent', 'positions'])
+            ->withCount(['employees', 'positions'])
+            ->get();
+        $positions = Position::with(['department'])
+            ->withCount('employees')
+            ->get();
         $branches = Branch::all();
 
         return view('company.organization.index', compact('departments', 'positions', 'branches'));
@@ -26,16 +31,16 @@ class OrganizationController extends Controller
     public function storeDepartment(Request $request): RedirectResponse
     {
         $tenantId = $this->tenantManager->getActiveTenantId();
-        $company = $this->tenantManager->getCompany();
+        $company = $this->tenantManager->requireCompany($tenantId);
 
         $validated = $request->validate([
             'name' => 'required|string|max:150',
             'code' => 'nullable|string|max:50',
-            'parent_id' => 'nullable|exists:departments,id',
+            'parent_id' => ['nullable', 'integer', Rule::exists('departments', 'id')->where('tenant_id', $tenantId)],
         ]);
 
         $validated['tenant_id'] = $tenantId;
-        $validated['company_id'] = $company?->id ?? 1;
+        $validated['company_id'] = $company->id;
 
         Department::create($validated);
 
@@ -59,7 +64,7 @@ class OrganizationController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:150',
-            'department_id' => 'required|exists:departments,id',
+            'department_id' => ['required', 'integer', Rule::exists('departments', 'id')->where('tenant_id', $tenantId)],
             'job_level' => 'required|string|max:50',
         ]);
 
@@ -84,7 +89,7 @@ class OrganizationController extends Controller
     public function storeBranch(Request $request): RedirectResponse
     {
         $tenantId = $this->tenantManager->getActiveTenantId();
-        $company = $this->tenantManager->getCompany();
+        $company = $this->tenantManager->requireCompany($tenantId);
 
         $validated = $request->validate([
             'name' => 'required|string|max:150',
@@ -97,7 +102,7 @@ class OrganizationController extends Controller
         ]);
 
         $validated['tenant_id'] = $tenantId;
-        $validated['company_id'] = $company?->id ?? 1;
+        $validated['company_id'] = $company->id;
 
         Branch::create($validated);
 

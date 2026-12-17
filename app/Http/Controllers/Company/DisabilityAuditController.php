@@ -21,7 +21,7 @@ class DisabilityAuditController extends Controller
     public function index(Request $request): View
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $audits = DisabilityEmploymentAudit::with('company')
             ->where('tenant_id', $tenantId)
@@ -45,7 +45,7 @@ class DisabilityAuditController extends Controller
     public function runAudit(Request $request): RedirectResponse
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $validated = $request->validate([
             'entity_type' => 'required|in:private_sector,state_owned_bumn',

@@ -2,11 +2,19 @@
 
 namespace App\Models;
 
+use App\Support\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Role extends Model
 {
+    use BelongsToTenant;
+
+    public function includesGlobalTenantRows(): bool
+    {
+        return true;
+    }
+
     protected $fillable = [
         'tenant_id',
         'name',

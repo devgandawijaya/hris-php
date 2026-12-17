@@ -53,6 +53,18 @@ class Employee extends Model
         'has_disability',
     ];
 
+    protected $hidden = [
+        'nik_ktp',
+        'nik',
+        'npwp',
+        'bpjs_tk_number',
+        'bpjs_kes_number',
+        'bank_name',
+        'bank_account_number',
+        'bank_account_holder',
+        'basic_salary',
+    ];
+
     protected function casts(): array
     {
         return [

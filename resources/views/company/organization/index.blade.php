@@ -86,8 +86,8 @@
                         <tr>
                             <td class="px-5 py-3.5 font-mono text-slate-500">{{ $dept->code ?? '-' }}</td>
                             <td class="px-5 py-3.5 font-bold text-slate-900">{{ $dept->name }}</td>
-                            <td class="px-5 py-3.5">{{ $dept->positions->count() }} Posisi</td>
-                            <td class="px-5 py-3.5 font-semibold text-slate-800">{{ $dept->employees->count() }} Orang</td>
+                            <td class="px-5 py-3.5">{{ $dept->positions_count ?? $dept->positions->count() }} Posisi</td>
+                            <td class="px-5 py-3.5 font-semibold text-slate-800">{{ $dept->employees_count ?? 0 }} Orang</td>
                             <td class="px-5 py-3.5 text-right">
                                 <form action="{{ route('company.organization.departments.delete', $dept->id) }}" method="POST" onsubmit="return confirm('Hapus departemen ini?');">
                                     @csrf
@@ -164,7 +164,7 @@
                             <td class="px-5 py-3.5">
                                 <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">{{ $pos->job_level }}</span>
                             </td>
-                            <td class="px-5 py-3.5 font-semibold text-slate-800">{{ $pos->employees->count() }} Orang</td>
+                            <td class="px-5 py-3.5 font-semibold text-slate-800">{{ $pos->employees_count ?? 0 }} Orang</td>
                             <td class="px-5 py-3.5 text-right">
                                 <form action="{{ route('company.organization.positions.delete', $pos->id) }}" method="POST" onsubmit="return confirm('Hapus posisi ini?');">
                                     @csrf
@@ -284,7 +284,7 @@
                                 <div class="text-sm font-bold text-slate-900">{{ $dept->name }}</div>
                             </div>
                             <span class="text-xs bg-white px-2 py-0.5 rounded font-mono font-bold text-slate-700 border border-slate-200">
-                                {{ $dept->employees->count() }} Org
+                                {{ $dept->employees_count ?? 0 }} Org
                             </span>
                         </div>
 

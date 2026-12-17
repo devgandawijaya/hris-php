@@ -21,7 +21,7 @@ class OutsourcingVendorController extends Controller
     public function index(Request $request): View
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $vendors = OutsourcingVendor::with(['contracts.workerAssignments'])
             ->where('tenant_id', $tenantId)
@@ -35,7 +35,7 @@ class OutsourcingVendorController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenantId ? (int) $tenantId : null);
 
         $validated = $request->validate([
             'name' => 'required|string|max:150',

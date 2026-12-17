@@ -4,6 +4,7 @@ namespace App\Services\Notification;
 
 use App\Models\AppNotification;
 use App\Models\User;
+use App\Tenancy\TenantManager;
 use Illuminate\Database\Eloquent\Collection;
 
 class AppNotificationService
@@ -16,12 +17,17 @@ class AppNotificationService
         string $title,
         string $message,
         string $type = 'info',
-        ?string $actionUrl = null
+        ?string $actionUrl = null,
+        ?int $tenantId = null
     ): AppNotification {
-        $tenantId = $user->tenants()->first()?->id ?? session('current_tenant_id');
+        $resolvedTenantId = $tenantId
+            ?? app(TenantManager::class)->getActiveTenantId()
+            ?? session('active_tenant_id')
+            ?? $user->active_tenant_id
+            ?? $user->tenants()->first()?->id;
 
         return AppNotification::create([
-            'tenant_id' => $tenantId,
+            'tenant_id' => $resolvedTenantId,
             'user_id' => $user->id,
             'title' => $title,
             'message' => $message,

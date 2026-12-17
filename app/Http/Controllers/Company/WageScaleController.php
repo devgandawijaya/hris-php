@@ -107,7 +107,7 @@ class WageScaleController extends Controller
                 $emp = $row['employee'];
                 $grade = $row['grade'];
 
-                fputcsv($handle, [
+                fputcsv($handle, \App\Support\CsvSanitizer::row([
                     $emp->employee_number,
                     $emp->full_name,
                     $emp->department ? $emp->department->name : '-',
@@ -119,7 +119,7 @@ class WageScaleController extends Controller
                     $grade ? number_format((float) $grade->max_salary, 2, '.', '') : '-',
                     $row['compa_ratio'] !== null ? $row['compa_ratio'] . '%' : '-',
                     $row['band_label'],
-                ]);
+                ]));
             }
 
             fclose($handle);

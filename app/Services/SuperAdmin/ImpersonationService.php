@@ -28,13 +28,19 @@ class ImpersonationService
             throw new \RuntimeException("Perusahaan {$tenant->name} belum memiliki akun pengguna yang dapat diimpersonasi.");
         }
 
-        // Store original super admin credentials in session
+        // Login as the target user and regenerate session ID to prevent session fixation
+        Auth::login($targetUser);
+        if (request()->hasSession()) {
+            request()->session()->regenerate();
+        }
+
+        // Store original super admin credentials in the newly regenerated session
         Session::put('impersonator_super_admin_id', $superAdmin->id);
         Session::put('impersonated_tenant_id', $tenant->id);
         Session::put('active_tenant_id', $tenant->id);
 
-        // Record AuditLog
-        AuditLog::create([
+        // Record AuditLog (bypass TenantScope since actor is Super Admin)
+        AuditLog::withoutGlobalScopes()->create([
             'tenant_id' => $tenant->id,
             'user_id' => $superAdmin->id,
             'action' => 'superadmin.impersonate_start',
@@ -48,9 +54,6 @@ class ImpersonationService
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
-
-        // Login as the target user
-        Auth::login($targetUser);
 
         return $targetUser;
     }
@@ -68,12 +71,12 @@ class ImpersonationService
         }
 
         $superAdmin = User::find($superAdminId);
-        if (!$superAdmin) {
+        if (!$superAdmin || !$superAdmin->is_super_admin) {
             return null;
         }
 
         if ($tenantId) {
-            AuditLog::create([
+            AuditLog::withoutGlobalScopes()->create([
                 'tenant_id' => $tenantId,
                 'user_id' => $superAdmin->id,
                 'action' => 'superadmin.impersonate_leave',
@@ -90,8 +93,11 @@ class ImpersonationService
         // Forget impersonation and tenant session so SuperAdmin isn't bound to impersonated tenant
         Session::forget(['impersonator_super_admin_id', 'impersonated_tenant_id', 'active_tenant_id']);
 
-        // Log back as super admin
+        // Log back as super admin and regenerate session ID
         Auth::login($superAdmin);
+        if (request()->hasSession()) {
+            request()->session()->regenerate();
+        }
 
         return $superAdmin;
     }

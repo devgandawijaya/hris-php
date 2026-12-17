@@ -194,7 +194,7 @@ class SkillMatrixController extends Controller
             'employee' => [
                 'id' => $employee->id,
                 'name' => $employee->full_name,
-                'code' => $employee->employee_code,
+                'code' => $employee->employee_number,
                 'position' => $employee->position?->title ?? '-',
                 'department' => $employee->department?->name ?? '-',
             ],

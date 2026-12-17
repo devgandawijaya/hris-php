@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Employee;
 use App\Models\EmploymentContract;
 use App\Services\Contract\DigitalContractService;
+use App\Services\Security\AuditService;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,8 @@ class DigitalContractController extends Controller
 {
     public function __construct(
         protected TenantManager $tenantManager,
-        protected DigitalContractService $contractService
+        protected DigitalContractService $contractService,
+        protected AuditService $auditService
     ) {}
 
     public function index(Request $request): View
@@ -63,7 +65,7 @@ class DigitalContractController extends Controller
     public function show(EmploymentContract $contract): View
     {
         $tenant = $this->tenantManager->getTenant();
-        $company = Company::where('tenant_id', $tenant->id)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenant->id);
         $contract->load(['employee.department', 'employee.position']);
         return view('company.contracts.digital_show', compact('contract', 'company'));
     }
@@ -94,6 +96,16 @@ class DigitalContractController extends Controller
         $employee = Employee::findOrFail($validated['employee_id']);
         $contract = $this->contractService->draftContract($employee, $validated);
 
+        $this->auditService->log(
+            $employee->tenant_id,
+            $request->user()?->id,
+            'digital_contract_created',
+            EmploymentContract::class,
+            $contract->id,
+            null,
+            ['contract_number' => $contract->contract_number, 'employee_id' => $employee->id, 'type' => $contract->type]
+        );
+
         return redirect()->route('company.digital-contracts.show', $contract)
             ->with('success', "Draft Perjanjian Kerja {$contract->contract_number} berhasil dibuat.");
     }
@@ -109,13 +121,23 @@ class DigitalContractController extends Controller
             $request->ip()
         );
 
+        $this->auditService->log(
+            $contract->tenant_id,
+            $request->user()?->id,
+            'digital_contract_signed_company',
+            EmploymentContract::class,
+            $contract->id,
+            null,
+            ['contract_number' => $contract->contract_number, 'signed_by' => $request->user()?->id]
+        );
+
         return redirect()->back()->with('success', 'Perjanjian kerja berhasil ditandatangani secara digital oleh Perusahaan.');
     }
 
     public function print(EmploymentContract $contract): View
     {
         $tenant = $this->tenantManager->getTenant();
-        $company = Company::where('tenant_id', $tenant->id)->first() ?? Company::first();
+        $company = app(\App\Tenancy\TenantManager::class)->requireCompany($tenant->id);
         $contract->load(['employee.department', 'employee.position']);
         return view('company.contracts.digital_print', compact('contract', 'company'));
     }

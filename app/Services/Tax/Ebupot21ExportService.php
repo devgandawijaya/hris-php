@@ -152,7 +152,7 @@ class Ebupot21ExportService
 
         $output = fopen('php://temp', 'r+');
         foreach ($rows as $row) {
-            fputcsv($output, $row, ';');
+            fputcsv($output, \App\Support\CsvSanitizer::row($row), ';');
         }
         rewind($output);
         $csvContent = stream_get_contents($output);
