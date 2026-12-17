@@ -60,10 +60,15 @@ if ! grep -q "APP_KEY=base64:" .env; then
     $COMPOSE exec -T app php artisan key:generate --force
 fi
 
-$COMPOSE exec -T app php artisan storage:link || true
+if [ ! -L "public/storage" ] && [ ! -d "public/storage" ]; then
+    $COMPOSE exec -T app php artisan storage:link
+else
+    echo "Symlink public/storage sudah tersedia."
+fi
 $COMPOSE exec -T app php artisan migrate --force
 $COMPOSE exec -T app php artisan db:seed --force
 $COMPOSE exec -T app php artisan optimize:clear
+$COMPOSE exec -T nginx nginx -s reload &> /dev/null || true
 
 echo ""
 echo "================================================================"
