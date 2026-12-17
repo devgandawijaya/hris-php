@@ -9,12 +9,12 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-black text-slate-900 tracking-tight">Audit Log & Keamanan Akses Korporat</h1>
-            <p class="text-sm text-slate-500 mt-1">Pantau rekam jejak aktivitas sensitif administratif, audit kepatuhan, dan batasan alamat IP jaringan kantor.</p>
+            <p class="text-sm text-slate-500 mt-1">Pantau rekam jejak aktivitas sensitif administratif, audit kepatuhan, dan daftar alamat IP referensi.</p>
         </div>
         <div class="flex items-center gap-2">
             <button @click="openIpModal = true" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#DC2626] text-white text-xs font-bold hover:bg-[#991B1B] transition shadow-sm shadow-red-500/20">
                 <i data-lucide="shield" class="w-3.5 h-3.5"></i>
-                Tambah IP Whitelist
+                Tambah IP Referensi
             </button>
         </div>
     </div>
@@ -45,7 +45,7 @@
                 :class="activeTab === 'ip' ? 'border-[#DC2626] text-[#DC2626] font-bold' : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'"
                 class="px-4 py-2.5 border-b-2 text-xs transition flex items-center gap-2">
             <i data-lucide="network" class="w-4 h-4"></i>
-            Pembatasan IP Jaringan (Whitelist)
+            Daftar IP Referensi
         </button>
     </div>
 
@@ -126,8 +126,8 @@
     <div x-show="activeTab === 'ip'" x-cloak class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="p-5 border-b border-slate-100 flex items-center justify-between">
             <div>
-                <h2 class="text-sm font-bold text-slate-900">Daftar Alamat IP yang Diizinkan (IP Whitelist)</h2>
-                <span class="text-xs text-slate-500">Jika dikonfigurasi, hanya koneksi dari IP ini yang dapat login ke dashboard perusahaan</span>
+                <h2 class="text-sm font-bold text-slate-900">Daftar IP Referensi</h2>
+                <span class="text-xs text-slate-500">Pembatasan IP dinonaktifkan; daftar ini tidak membatasi login atau akses API.</span>
             </div>
         </div>
 
@@ -135,7 +135,7 @@
             <table class="w-full text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-50 border-b border-slate-200/80 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-                        <th class="px-5 py-3.5">Alamat IP</th>
+                        <th class="px-5 py-3.5">Alamat IP Referensi</th>
                         <th class="px-5 py-3.5">Label Keterangan</th>
                         <th class="px-5 py-3.5">Status</th>
                         <th class="px-5 py-3.5 text-right">Aksi</th>
@@ -168,7 +168,7 @@
                     @empty
                         <tr>
                             <td colspan="4" class="px-5 py-8 text-center text-slate-400">
-                                Tidak ada pembatasan IP (Akses terbuka dari seluruh jaringan internet).
+                                Tidak ada alamat IP referensi.
                             </td>
                         </tr>
                     @endforelse
@@ -177,10 +177,10 @@
         </div>
     </div>
 
-    <!-- Modal: Tambah IP Whitelist -->
+    <!-- Modal: Tambah IP Referensi -->
     <div x-show="openIpModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" style="display: none;">
         <div @click.away="openIpModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
-            <h3 class="text-base font-black text-slate-900">Tambah Alamat IP Whitelist</h3>
+            <h3 class="text-base font-black text-slate-900">Tambah Alamat IP Referensi</h3>
 
             <form action="{{ route('company.security.ip-whitelist.store') }}" method="POST" class="mt-4 space-y-4">
                 @csrf

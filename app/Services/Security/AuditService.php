@@ -33,26 +33,6 @@ class AuditService
     }
 
     /**
-     * Verify whether an incoming client IP address is allowed by corporate security policies.
-     */
-    public function isIpAllowed(int $tenantId, string $clientIp): bool
-    {
-        $hasWhitelists = CompanyIpWhitelist::where('tenant_id', $tenantId)
-            ->where('is_active', true)
-            ->exists();
-
-        // If no whitelist is defined, corporate policy allows all standard connections
-        if (!$hasWhitelists) {
-            return true;
-        }
-
-        return CompanyIpWhitelist::where('tenant_id', $tenantId)
-            ->where('is_active', true)
-            ->where('ip_address', $clientIp)
-            ->exists();
-    }
-
-    /**
      * Add an IP address to the whitelist.
      */
     public function addIpWhitelist(int $tenantId, string $ipAddress, ?string $label = null): CompanyIpWhitelist

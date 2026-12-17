@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\Security\AuditService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -12,8 +11,7 @@ use Illuminate\Support\Facades\Auth;
 class EnsureTenantAccess
 {
     public function __construct(
-        protected TenantManager $tenantManager,
-        protected AuditService $auditService
+        protected TenantManager $tenantManager
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -41,7 +39,7 @@ class EnsureTenantAccess
         $isSuperAdminImpersonating = $request->hasSession()
             && $request->session()->has('impersonator_super_admin_id');
 
-        // Super Admin (direct or impersonating) bypasses tenant membership, suspension & IP whitelist lockout
+        // Super Admin (direct or impersonating) bypasses tenant membership and suspension checks.
         if (($user && $user->is_super_admin) || $isSuperAdminImpersonating) {
             return $next($request);
         }
@@ -49,11 +47,6 @@ class EnsureTenantAccess
         // Validate user belongs to this tenant
         if ($user && !$user->tenants()->where('tenants.id', $tenant->id)->exists()) {
             abort(403, 'Anda tidak memiliki hak akses ke entitas perusahaan ini.');
-        }
-
-        // Validate corporate IP whitelist policy (when active rules exist)
-        if (!$this->auditService->isIpAllowed($tenant->id, $request->ip() ?? '127.0.0.1')) {
-            abort(403, 'Akses dari alamat IP Anda tidak diizinkan oleh kebijakan keamanan perusahaan.');
         }
 
         // Validate tenant status

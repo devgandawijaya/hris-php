@@ -3,7 +3,6 @@
 namespace App\Http\Middleware;
 
 use App\Services\Integration\EnterpriseApiService;
-use App\Services\Security\AuditService;
 use App\Tenancy\TenantManager;
 use Closure;
 use Illuminate\Http\Request;
@@ -14,8 +13,7 @@ class VerifyEnterpriseApiKey
 {
     public function __construct(
         protected EnterpriseApiService $apiService,
-        protected TenantManager $tenantManager,
-        protected AuditService $auditService
+        protected TenantManager $tenantManager
     ) {}
 
     public function handle(Request $request, Closure $next, ?string $scope = null): Response
@@ -56,14 +54,6 @@ class VerifyEnterpriseApiKey
             return response()->json([
                 'success' => false,
                 'message' => 'Akses API ditolak karena masa aktif langganan perusahaan telah berakhir.',
-                'request_id' => $request->attributes->get('request_id'),
-            ], 403);
-        }
-
-        if (!$this->auditService->isIpAllowed($tenant->id, $request->ip() ?? '127.0.0.1')) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Akses API dari alamat IP ini tidak diizinkan oleh kebijakan keamanan perusahaan.',
                 'request_id' => $request->attributes->get('request_id'),
             ], 403);
         }

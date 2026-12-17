@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\CompanyIpWhitelist;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Holiday;
@@ -126,6 +127,18 @@ class Phase1SecurityHardeningTest extends TestCase
         $response->assertStatus(200);
         $this->assertEquals($this->tenantA->id, session('active_tenant_id'));
         $response->assertHeader('X-Request-ID');
+    }
+
+    public function test_tenant_ip_whitelist_does_not_block_dashboard_access(): void
+    {
+        CompanyIpWhitelist::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenantA->id,
+            'ip_address' => '203.0.113.10',
+            'label' => 'Reference only',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->ownerA)->get('/dashboard')->assertStatus(200);
     }
 
     public function test_auditor_role_is_strictly_read_only(): void
@@ -264,6 +277,13 @@ class Phase1SecurityHardeningTest extends TestCase
         /** @var EnterpriseApiService $apiService */
         $apiService = app(EnterpriseApiService::class);
         $key = $apiService->generateApiKey($this->tenantA->id, 'ERP Key', ['*'])['plain_key'];
+
+        CompanyIpWhitelist::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenantA->id,
+            'ip_address' => '203.0.113.10',
+            'label' => 'Reference only',
+            'is_active' => true,
+        ]);
 
         $res = $this->withHeaders(['X-API-KEY' => $key])->getJson("/api/v1/employees/{$this->empA->id}");
         $res->assertStatus(200);

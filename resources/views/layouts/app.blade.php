@@ -1011,7 +1011,7 @@
                                         </a>
                                         <a href="{{ route('company.security.index') }}" class="flex items-center gap-1.5 py-0.5 hover:text-red-600 transition">
                                             <span class="w-1 h-1 rounded-full bg-slate-300"></span>
-                                            <span>Audit Trail Keamanan & IP Whitelist</span>
+                                            <span>Audit Trail & Daftar IP</span>
                                         </a>
                                     </div>
                                 </div>
