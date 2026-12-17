@@ -31,6 +31,11 @@ class LeaveManagementController extends Controller
     public function approve(int $id): RedirectResponse
     {
         $leave = LeaveRequest::with(['employee', 'leaveType'])->findOrFail($id);
+
+        if ($leave->status !== 'pending') {
+            return back()->with('warning', 'Permohonan cuti ini sudah diproses sebelumnya.');
+        }
+
         $leave->update(['status' => 'approved']);
 
         // Update leave balance if annual leave
@@ -61,11 +66,19 @@ class LeaveManagementController extends Controller
         ]);
 
         $leave = LeaveRequest::findOrFail($id);
+
+        if ($leave->status !== 'pending') {
+            return back()->with('warning', 'Permohonan cuti ini sudah diproses sebelumnya.');
+        }
+
+        $updatedReason = trim(($leave->reason ? $leave->reason . "\n" : '') . '[Alasan Penolakan]: ' . $validated['rejection_reason']);
+
         $leave->update([
             'status' => 'rejected',
+            'reason' => $updatedReason,
         ]);
 
-        return back()->with('success', "Permohonan cuti telah ditolak.");
+        return back()->with('success', 'Permohonan cuti telah ditolak dan alasan penolakan telah dicatat.');
     }
 
     public function storeType(Request $request): RedirectResponse

@@ -254,7 +254,7 @@
             <h3 class="text-base font-black text-slate-900">Konfirmasi Persetujuan Langkah</h3>
             <p class="text-xs text-slate-500 mt-1" x-text="'Pengajuan: ' + selectedRequestTitle"></p>
 
-            <form :action="'/company/workflows/' + selectedRequestId + '/approve'" method="POST" class="mt-4 space-y-4">
+            <form :action="'{{ url('/workflows') }}/' + selectedRequestId + '/approve'" method="POST" class="mt-4 space-y-4">
                 @csrf
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Persetujuan (Opsional)</label>
@@ -275,7 +275,7 @@
             <h3 class="text-base font-black text-slate-900 text-red-600">Konfirmasi Penolakan</h3>
             <p class="text-xs text-slate-500 mt-1" x-text="'Pengajuan: ' + selectedRequestTitle"></p>
 
-            <form :action="'/company/workflows/' + selectedRequestId + '/reject'" method="POST" class="mt-4 space-y-4">
+            <form :action="'{{ url('/workflows') }}/' + selectedRequestId + '/reject'" method="POST" class="mt-4 space-y-4">
                 @csrf
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Alasan Penolakan <span class="text-red-500">*</span></label>

@@ -31,10 +31,23 @@ class OvertimeManagementController extends Controller
 
     public function approve(int $id): RedirectResponse
     {
-        $ot = OvertimeRequest::with('employee')->findOrFail($id);
+        $ot = OvertimeRequest::with(['employee.salaryComponents.salaryComponent'])->findOrFail($id);
 
-        // Calculate pay per PP 35/2021
-        $baseWage = (float) ($ot->employee?->basic_salary ?? 0);
+        if ($ot->status !== 'pending') {
+            return back()->with('warning', 'Permohonan lembur ini sudah diproses sebelumnya.');
+        }
+
+        // Calculate pay per PP 35/2021 (Gaji Pokok + Tunjangan Tetap)
+        $basicSalary = (float) ($ot->employee?->basic_salary ?? 0);
+        $fixedAllowances = 0.0;
+        if ($ot->employee) {
+            foreach ($ot->employee->salaryComponents()->where('is_active', true)->with('salaryComponent')->get() as $ec) {
+                if ($ec->salaryComponent && $ec->salaryComponent->type === 'allowance' && $ec->salaryComponent->is_fixed) {
+                    $fixedAllowances += (float) $ec->amount;
+                }
+            }
+        }
+        $baseWage = $basicSalary + $fixedAllowances;
         $calc = $this->overtimeCalculator->calculate($baseWage, (float) $ot->hours, (bool) $ot->is_holiday);
 
         $ot->update([

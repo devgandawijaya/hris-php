@@ -119,7 +119,7 @@ class SuccessionService
             $suggestions[] = [
                 'employee_id' => $candidate->id,
                 'employee_name' => $candidate->full_name,
-                'employee_code' => $candidate->employee_code,
+                'employee_code' => $candidate->employee_number,
                 'current_position' => $candidate->position?->title ?? 'Staf',
                 'current_department' => $candidate->department?->name ?? 'Umum',
                 'performance_score' => $perfScore,

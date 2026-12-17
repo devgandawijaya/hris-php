@@ -25,7 +25,9 @@ class HrAnalyticsService
         // 1. Headcount & Turnover
         $totalEmployees = Employee::where('tenant_id', $tenantId)->count();
         $activeEmployees = Employee::where('tenant_id', $tenantId)->where('status', 'active')->count();
-        $resignedEmployees = Employee::where('tenant_id', $tenantId)->whereIn('status', ['resigned', 'terminated'])->count();
+        $resignedEmployees = Employee::where('tenant_id', $tenantId)
+            ->whereIn('status', ['inactive', 'resigned', 'terminated'])
+            ->count();
 
         $turnoverRate = $activeEmployees > 0 
             ? round(($resignedEmployees / ($activeEmployees + $resignedEmployees)) * 100, 2) 

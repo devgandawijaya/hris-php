@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Support\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Payroll extends Model
 {
-    use BelongsToTenant;
+    use BelongsToTenant, SoftDeletes;
 
     protected $fillable = [
         'tenant_id',
@@ -55,6 +56,11 @@ class Payroll extends Model
         ];
     }
 
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
     public function payrollPeriod(): BelongsTo
     {
         return $this->belongsTo(PayrollPeriod::class);
@@ -78,6 +84,27 @@ class Payroll extends Model
     public function getBpjsCompanyTotalAttribute(): float
     {
         return (float) ($this->bpjs_tk_employer + $this->bpjs_kes_employer);
+    }
+
+    public function getBpjsEmployeeTotalAttribute(): float
+    {
+        return (float) ($this->bpjs_tk_employee + $this->bpjs_kes_employee);
+    }
+
+    public function getFixedAllowanceTotalAttribute(): float
+    {
+        return (float) ($this->breakdown['earnings']['fixed_allowances'] ?? $this->allowances_total ?? 0.0);
+    }
+
+    public function getOvertimeAmountAttribute(): float
+    {
+        return (float) $this->overtime_pay;
+    }
+
+    public function getOtherDeductionsTotalAttribute(): float
+    {
+        $bpjsEmp = (float) ($this->bpjs_tk_employee + $this->bpjs_kes_employee);
+        return max(0.0, round((float) $this->deductions_total - $bpjsEmp, 2));
     }
 
     protected static function booted(): void

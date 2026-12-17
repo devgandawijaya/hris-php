@@ -41,6 +41,15 @@ class PaymentGatewayController extends Controller
 
     public function simulateSuccess(Request $request, PaymentGatewayTransaction $transaction): RedirectResponse
     {
+        if (app()->isProduction()) {
+            abort(403, 'Simulasi pembayaran tidak diperbolehkan pada lingkungan produksi.');
+        }
+
+        $tenant = $this->tenantManager->getTenant();
+        if ($tenant && $transaction->tenant_id !== $tenant->id) {
+            abort(403, 'Anda tidak memiliki akses ke transaksi pembayaran ini.');
+        }
+
         $this->gatewayService->simulateSandboxPayment($transaction);
 
         return redirect()->route('company.billing.index')

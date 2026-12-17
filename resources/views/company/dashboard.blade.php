@@ -343,7 +343,7 @@
                                         {{ $ot->planned_duration_hours }} Jam ({{ $ot->overtime_date?->format('d/m') }})
                                     </td>
                                     <td class="px-3 py-2.5 text-right">
-                                        <a href="{{ route('company.overtime.index') }}" class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 hover:bg-amber-100 font-bold text-[10px] transition inline-block">
+                                        <a href="{{ route('company.spl.index') }}" class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 hover:bg-amber-100 font-bold text-[10px] transition inline-block">
                                             Setujui
                                         </a>
                                     </td>

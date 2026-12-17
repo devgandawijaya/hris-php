@@ -282,7 +282,7 @@
                 </button>
             </div>
 
-            <form :action="'{{ url('/company/ijp/vacancies') }}/' + (selectedVacancy ? selectedVacancy.id : '') + '/apply'" method="POST" class="space-y-3">
+            <form :action="'{{ url('/ijp/vacancies') }}/' + (selectedVacancy ? selectedVacancy.id : '') + '/apply'" method="POST" class="space-y-3">
                 @csrf
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Karyawan Pelamar</label>

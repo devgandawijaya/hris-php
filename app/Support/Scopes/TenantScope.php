@@ -18,7 +18,17 @@ class TenantScope implements Scope
         $tenantManager = app(TenantManager::class);
 
         if ($tenantManager->hasActiveTenant()) {
-            $builder->where($model->getTable() . '.tenant_id', '=', $tenantManager->getActiveTenantId());
+            $table = $model->getTable();
+            $tenantId = $tenantManager->getActiveTenantId();
+
+            if (method_exists($model, 'includesGlobalTenantRows') && $model->includesGlobalTenantRows()) {
+                $builder->where(function (Builder $query) use ($table, $tenantId) {
+                    $query->where($table . '.tenant_id', '=', $tenantId)
+                        ->orWhereNull($table . '.tenant_id');
+                });
+            } else {
+                $builder->where($table . '.tenant_id', '=', $tenantId);
+            }
         }
     }
 }

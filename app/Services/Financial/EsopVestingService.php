@@ -23,7 +23,7 @@ class EsopVestingService
         int $cliffMonths = 12
     ): EsopGrant {
         if ($totalShares <= 0) {
-            throw new InvalidArgumentException('Total shares granted must be greater than zero.');
+            throw new InvalidArgumentException('Jumlah lembar saham yang diberikan harus lebih dari 0.');
         }
 
         $grantNumber = 'ESOP-' . date('Y') . '-' . strtoupper(Str::random(6));
@@ -94,12 +94,12 @@ class EsopVestingService
         $availableToExercise = $grant->vested_shares_count - $grant->exercised_shares_count;
 
         if ($sharesToExercise <= 0) {
-            throw new InvalidArgumentException('Shares to exercise must be greater than zero.');
+            throw new InvalidArgumentException('Jumlah saham yang akan dieksekusi harus lebih dari 0.');
         }
 
         if ($sharesToExercise > $availableToExercise) {
             throw new InvalidArgumentException(
-                sprintf('Cannot exercise %d shares. Only %d vested shares are currently available.',
+                sprintf('Tidak dapat mengeksekusi %d lembar saham. Saat ini hanya tersedia %d lembar saham yang sudah vesting.',
                     $sharesToExercise,
                     $availableToExercise
                 )

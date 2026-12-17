@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\Employee;
 use App\Models\ExpatriatePermit;
 use App\Services\Compliance\ExpatriatePermitService;
+use App\Tenancy\TenantManager;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use InvalidArgumentException;
@@ -15,13 +16,15 @@ use InvalidArgumentException;
 class ExpatriatePermitController extends Controller
 {
     public function __construct(
-        protected ExpatriatePermitService $expatriateService
+        protected ExpatriatePermitService $expatriateService,
+        protected TenantManager $tenantManager
     ) {}
 
     public function index(Request $request): View
     {
-        $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $tenantId = $this->tenantManager->getActiveTenantId() ?? session('active_tenant_id') ?? auth()->user()?->active_tenant_id;
+        $company = Company::where('tenant_id', $tenantId)->first() ?? $this->tenantManager->getCompany();
+        abort_if(!$company, 404, 'Data perusahaan tidak ditemukan.');
 
         $permits = ExpatriatePermit::with(['employee.department', 'companionEmployee'])
             ->where('tenant_id', $tenantId)
@@ -29,7 +32,13 @@ class ExpatriatePermitController extends Controller
             ->latest('rptka_approval_date')
             ->paginate(10);
 
-        $expiringPermits = $this->expatriateService->checkExpiringPermits($tenantId, 60);
+        $this->expatriateService->checkExpiringPermits($tenantId, 60);
+
+        $expiringPermits = ExpatriatePermit::with('employee')
+            ->where('tenant_id', $tenantId)
+            ->where('company_id', $company->id)
+            ->where('status', 'expiring_soon')
+            ->get();
 
         $employees = Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('first_name')->get();
 
@@ -38,8 +47,9 @@ class ExpatriatePermitController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $tenantId = $this->tenantManager->getActiveTenantId() ?? session('active_tenant_id') ?? auth()->user()?->active_tenant_id;
+        $company = Company::where('tenant_id', $tenantId)->first() ?? $this->tenantManager->getCompany();
+        abort_if(!$company, 404, 'Data perusahaan tidak ditemukan.');
 
         $validated = $request->validate([
             'employee_id' => 'required|exists:employees,id',

@@ -185,7 +185,7 @@ class SkillMatrixController extends Controller
     {
         $tenantId = app(TenantManager::class)->getCurrentTenantId();
         if ($employee->tenant_id !== $tenantId) {
-            abort(403);
+            abort(403, 'Anda tidak memiliki akses untuk melihat analisis kompetensi karyawan dari perusahaan lain.');
         }
 
         $analysis = $this->skillMatrixService->calculateEmployeeSkillGap($employee);

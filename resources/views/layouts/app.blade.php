@@ -88,7 +88,7 @@
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
 
-                    <a href="{{ auth()->user()->is_super_admin ? route('super.admin.dashboard') : route('company.dashboard') }}" class="flex items-center gap-2">
+                    <a href="{{ auth()->user()->is_super_admin ? route('super.admin.dashboard') : (auth()->user()->hasManagementAccess() ? route('company.dashboard') : route('ess.dashboard')) }}" class="flex items-center gap-2">
                         <div class="w-7 h-7 rounded-lg bg-[#DC2626] flex items-center justify-center text-white shadow-sm shrink-0">
                             <i data-lucide="layers" class="w-3.5 h-3.5"></i>
                         </div>
@@ -136,7 +136,7 @@
                             <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
                             <span>CRM Leads</span>
                         </a>
-                    @else
+                    @elseif(auth()->user()->hasManagementAccess())
                         {{-- 1. Dashboard Langsung --}}
                         <a href="{{ route('company.dashboard') }}"
                            @mouseenter="megaMenu = null"
@@ -222,11 +222,19 @@
                             <i data-lucide="user-check" class="w-3 h-3"></i>
                             <span>Portal ESS</span>
                         </a>
+                    @else
+                        {{-- Karyawan Regular: Hanya Portal Mandiri ESS --}}
+                        <a href="{{ route('ess.dashboard') }}"
+                           class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition">
+                            <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                            <span>Portal Mandiri Karyawan (ESS)</span>
+                        </a>
                     @endif
                 </nav>
 
                 {{-- Right Profile & Notifications --}}
                 <div class="flex items-center gap-2 shrink-0">
+                    @if(!auth()->user()->is_super_admin && isset($currentTenant))
                     {{-- Notifikasi --}}
                     <div class="relative" x-data="{ 
                         notifOpen: false, 
@@ -236,12 +244,12 @@
                             fetch('{{ route('notifications.index') }}', {
                                 headers: { 'Accept': 'application/json' }
                             })
-                            .then(r => r.json())
+                            .then(r => r.ok ? r.json() : Promise.reject(r.status))
                             .then(data => {
                                 this.unreadCount = data.unread_count || 0;
                                 this.notifications = data.notifications || [];
                             })
-                            .catch(e => console.error(e));
+                            .catch(() => {});
                         },
                         markAllRead() {
                             fetch('{{ route('notifications.read-all') }}', {
@@ -252,11 +260,12 @@
                                     'Accept': 'application/json'
                                 }
                             })
-                            .then(r => r.json())
+                            .then(r => r.ok ? r.json() : Promise.reject(r.status))
                             .then(() => {
                                 this.unreadCount = 0;
                                 this.notifications.forEach(n => n.is_read = true);
-                            });
+                            })
+                            .catch(() => {});
                         }
                     }" x-init="fetchNotifs()">
                         <button @click="notifOpen = !notifOpen; megaMenu = null" type="button" class="relative p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition" title="Pemberitahuan">
@@ -297,6 +306,7 @@
                             </div>
                         </div>
                     </div>
+                    @endif
 
                     {{-- User Profile Pill --}}
                     <div class="text-right hidden sm:block">
@@ -362,6 +372,10 @@
                                         <a href="{{ route('company.orgchart.index') }}" class="flex items-center gap-1.5 py-0.5 hover:text-red-600 transition">
                                             <span class="w-1 h-1 rounded-full bg-slate-300"></span>
                                             <span>Bagan Hirarki Organisasi Visual</span>
+                                        </a>
+                                        <a href="{{ route('company.contracts.index') }}" class="flex items-center gap-1.5 py-0.5 hover:text-red-600 transition">
+                                            <span class="w-1 h-1 rounded-full bg-slate-300"></span>
+                                            <span>Kontrak Kerja &amp; Tracker PKWT</span>
                                         </a>
                                     </div>
                                 </div>
@@ -1068,7 +1082,7 @@
                             <a href="{{ route('super.admin.cms.index') }}" class="block px-2.5 py-1.5 rounded-lg font-semibold text-slate-700 hover:bg-slate-100">CMS Landing</a>
                             <a href="{{ route('super.admin.cms.leads.index') }}" class="block px-2.5 py-1.5 rounded-lg font-semibold text-slate-700 hover:bg-slate-100">CRM Leads</a>
                         </div>
-                    @else
+                    @elseif(auth()->user()->hasManagementAccess())
                         <a href="{{ route('company.dashboard') }}" class="flex items-center gap-2 px-3 py-2 rounded-lg font-bold bg-red-50 text-red-600">
                             <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
                             <span>Dashboard Utama</span>
@@ -1169,6 +1183,13 @@
                                 <span>Portal Mandiri ESS</span>
                             </a>
                         </div>
+                    @else
+                        <div class="space-y-2">
+                            <a href="{{ route('ess.dashboard') }}" class="flex items-center justify-center gap-1.5 p-2.5 rounded-lg font-bold bg-emerald-600 text-white text-xs">
+                                <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                                <span>Portal Mandiri Karyawan (ESS)</span>
+                            </a>
+                        </div>
                     @endif
                 </div>
             </div>
@@ -1185,10 +1206,31 @@
                 </div>
             @endif
 
+            @if(session('warning'))
+                <div class="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2.5 shadow-sm">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                    <span>{{ session('warning') }}</span>
+                </div>
+            @endif
+
             @if(session('error'))
                 <div class="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2.5 shadow-sm">
                     <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0"></i>
                     <span>{{ session('error') }}</span>
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="mb-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs shadow-sm">
+                    <div class="flex items-center gap-2 font-bold text-rose-900 mb-1.5">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0"></i>
+                        <span>Mohon periksa kembali isian formulir Anda:</span>
+                    </div>
+                    <ul class="list-disc list-inside space-y-0.5 text-rose-700 pl-1">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 

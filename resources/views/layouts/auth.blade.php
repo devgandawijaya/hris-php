@@ -36,6 +36,24 @@
     </div>
 
     <div class="sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
+        @if(session('error'))
+            <div class="mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2 shadow-sm">
+                <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0"></i>
+                <span>{{ session('error') }}</span>
+            </div>
+        @endif
+        @if(session('warning'))
+            <div class="mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2 shadow-sm">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                <span>{{ session('warning') }}</span>
+            </div>
+        @endif
+        @if(session('success'))
+            <div class="mb-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 shadow-sm">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
         <div class="bg-white py-8 px-6 sm:px-10 rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-200/80">
             @yield('content')
         </div>

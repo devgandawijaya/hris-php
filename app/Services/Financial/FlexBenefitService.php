@@ -51,12 +51,12 @@ class FlexBenefitService
         ?string $notes = null
     ): FlexBenefitClaim {
         if ($claimAmount <= 0) {
-            throw new InvalidArgumentException('Claim amount must be greater than zero.');
+            throw new InvalidArgumentException('Nominal klaim harus lebih besar dari Rp 0.');
         }
 
         if ($claimAmount > (float) $allocation->points_remaining) {
             throw new InvalidArgumentException(
-                sprintf('Insufficient flex points balance. Remaining: Rp %s, requested: Rp %s',
+                sprintf('Saldo poin flex benefit tidak mencukupi. Sisa saldo: Rp %s, nominal diajukan: Rp %s.',
                     number_format($allocation->points_remaining, 0, ',', '.'),
                     number_format($claimAmount, 0, ',', '.')
                 )
@@ -94,7 +94,7 @@ class FlexBenefitService
         $allocation = $claim->allocation;
 
         if ((float) $claim->points_deducted > (float) $allocation->points_remaining) {
-            throw new InvalidArgumentException('Insufficient points remaining to approve claim.');
+            throw new InvalidArgumentException('Sisa poin flex benefit karyawan tidak mencukupi untuk menyetujui klaim ini.');
         }
 
         $allocation->points_used = (float) $allocation->points_used + (float) $claim->points_deducted;

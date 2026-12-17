@@ -2,10 +2,18 @@
 
 namespace App\Models;
 
+use App\Support\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 
 class RegionalMinimumWage extends Model
 {
+    use BelongsToTenant;
+
+    public function includesGlobalTenantRows(): bool
+    {
+        return true;
+    }
+
     protected $fillable = [
         'tenant_id',
         'province',

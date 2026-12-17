@@ -11,6 +11,11 @@ class NotificationTemplate extends Model
 {
     use BelongsToTenant;
 
+    public function includesGlobalTenantRows(): bool
+    {
+        return true;
+    }
+
     protected $fillable = [
         'tenant_id',
         'code',
@@ -46,7 +51,23 @@ class NotificationTemplate extends Model
      */
     public function render(array $params = []): string
     {
-        $text = $this->body_template ?? '';
+        return $this->interpolate($this->body_template ?? '', $params);
+    }
+
+    /**
+     * Render the template subject replacing placeholders like {variable_name} with actual values.
+     */
+    public function renderSubject(array $params = []): ?string
+    {
+        if (!$this->subject) {
+            return null;
+        }
+
+        return $this->interpolate($this->subject, $params);
+    }
+
+    protected function interpolate(string $text, array $params = []): string
+    {
         foreach ($params as $key => $val) {
             $valStr = is_scalar($val) ? (string) $val : json_encode($val);
             $text = str_replace('{' . $key . '}', $valStr, $text);

@@ -32,10 +32,13 @@ class ProbationEvaluationService
 
             // Auto-promote employee to permanent (PKWTT)
             $employee->employment_status = 'pkwtt';
+            $employee->employment_type = 'pkwtt';
             $employee->saveQuietly();
         } elseif ($decision === 'failed_terminated') {
+            $todayDate = now()->toDateString();
             $employee->status = 'inactive';
-            $employee->end_date = now()->toDateString();
+            $employee->end_date = $todayDate;
+            $employee->termination_date = $todayDate;
             $employee->saveQuietly();
         }
 

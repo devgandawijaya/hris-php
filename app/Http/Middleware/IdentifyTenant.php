@@ -42,6 +42,11 @@ class IdentifyTenant
             if ($tenant) {
                 $this->tenantManager->setCurrentTenant($tenant);
 
+                // Keep session synchronized so controllers reading session('active_tenant_id') never get null
+                if ($request->hasSession() && $request->session()->get('active_tenant_id') !== $tenant->id) {
+                    $request->session()->put('active_tenant_id', $tenant->id);
+                }
+
                 // Share globally with Blade views
                 View::share('currentTenant', $tenant);
                 View::share('currentCompany', $this->tenantManager->getCompany());

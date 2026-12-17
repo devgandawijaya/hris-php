@@ -347,7 +347,7 @@
                 </button>
             </div>
 
-            <form :action="'/company/training/' + selectedCourseId + '/enroll'" method="POST" class="mt-4 space-y-4">
+            <form :action="'{{ url('/training') }}/' + selectedCourseId + '/enroll'" method="POST" class="mt-4 space-y-4">
                 @csrf
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Karyawan <span class="text-red-500">*</span></label>
@@ -384,7 +384,7 @@
                 </button>
             </div>
 
-            <form :action="'/company/training/enrollments/' + selectedEnrollmentId + '/complete'" method="POST" class="mt-4 space-y-4">
+            <form :action="'{{ url('/training/enrollments') }}/' + selectedEnrollmentId + '/complete'" method="POST" class="mt-4 space-y-4">
                 @csrf
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Nilai Evaluasi Akhir (0 - 100) <span class="text-red-500">*</span></label>

@@ -143,11 +143,20 @@ class SeveranceCalculationService
                 'approved_by_user_id' => $author?->id,
             ]);
 
-            // Update employee status to inactive/terminated
+            // Synchronize employee termination status, exit dates, and close active contracts
             $employee->update([
                 'status' => 'inactive',
                 'resigned_date' => $data['termination_date'],
+                'termination_date' => $data['termination_date'],
+                'end_date' => $data['termination_date'],
             ]);
+
+            $employee->employmentContracts()
+                ->where('status', 'active')
+                ->update([
+                    'status' => 'terminated',
+                    'end_date' => $data['termination_date'],
+                ]);
 
             return $termination;
         });

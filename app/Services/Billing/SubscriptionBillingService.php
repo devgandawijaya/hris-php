@@ -64,6 +64,13 @@ class SubscriptionBillingService
                 ]);
             }
 
+            // Ensure expired or trial tenant is reactivated immediately once invoice is paid
+            if ($invoice->tenant_id) {
+                Tenant::where('id', $invoice->tenant_id)
+                    ->whereIn('status', ['expired', 'trial'])
+                    ->update(['status' => 'active']);
+            }
+
             return $invoice->fresh();
         });
     }

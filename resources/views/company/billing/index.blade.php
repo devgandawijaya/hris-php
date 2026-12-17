@@ -152,13 +152,20 @@
                             </td>
                             <td class="px-5 py-4 text-right">
                                 @if($inv->status !== 'paid')
-                                    <button 
-                                        @click="selectedInvoiceId = '{{ $inv->id }}'; selectedInvoiceNo = '{{ $inv->invoice_number }}'; selectedInvoiceAmount = '{{ $inv->total_amount }}'; openPayModal = true"
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#DC2626] text-white text-[11px] font-bold hover:bg-[#991B1B] transition shadow-sm"
-                                    >
-                                        <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
-                                        Bayar Sekarang
-                                    </button>
+                                    <div class="inline-flex items-center gap-1.5 justify-end">
+                                        <a href="{{ route('company.payment-gateway.checkout', $inv->id) }}"
+                                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold hover:bg-slate-800 transition shadow-sm">
+                                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                                            Checkout Gateway
+                                        </a>
+                                        <button 
+                                            @click="selectedInvoiceId = '{{ $inv->id }}'; selectedInvoiceNo = '{{ $inv->invoice_number }}'; selectedInvoiceAmount = '{{ $inv->total_amount }}'; openPayModal = true"
+                                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#DC2626] text-white text-[11px] font-bold hover:bg-[#991B1B] transition shadow-sm"
+                                        >
+                                            <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+                                            Bayar Manual
+                                        </button>
+                                    </div>
                                 @else
                                     <span class="text-slate-400 font-medium text-[11px]">Lunas via {{ strtoupper($inv->payment_method ?? 'Transfer') }}</span>
                                 @endif
@@ -239,7 +246,7 @@
             <h3 class="text-base font-black text-slate-900">Pembayaran Tagihan SaaS</h3>
             <p class="text-xs text-slate-500 mt-1" x-text="'No Faktur: ' + selectedInvoiceNo"></p>
 
-            <form :action="'/company/billing/invoices/' + selectedInvoiceId + '/pay'" method="POST" class="mt-4 space-y-4">
+            <form :action="'{{ url('/billing/invoices') }}/' + selectedInvoiceId + '/pay'" method="POST" class="mt-4 space-y-4">
                 @csrf
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Metode Pembayaran</label>

@@ -175,7 +175,7 @@
                 </button>
             </div>
 
-            <form :action="'{{ url('/company/mentorship/checkins') }}/' + (activeCheckin ? activeCheckin.id : '') + '/complete'" method="POST" class="space-y-3">
+            <form :action="'{{ url('/mentorship/checkins') }}/' + (activeCheckin ? activeCheckin.id : '') + '/complete'" method="POST" class="space-y-3">
                 @csrf
                 <div class="bg-slate-50 p-3 rounded-xl text-xs text-slate-600">
                     <strong>Agenda Pembahasan:</strong>

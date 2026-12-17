@@ -95,12 +95,12 @@ class PdpComplianceService
                 'full_name' => $employee->full_name,
                 'email' => $employee->email,
                 'phone' => $employee->phone,
-                'date_of_birth' => $employee->date_of_birth,
+                'date_of_birth' => $employee->birth_date?->toDateString() ?? $employee->date_of_birth ?? null,
                 'gender' => $employee->gender,
                 'join_date' => $employee->join_date,
-                'department' => $employee->department->name ?? null,
-                'position' => $employee->position->name ?? null,
-                'employment_type' => $employee->employment_type,
+                'department' => $employee->department?->name ?? null,
+                'position' => $employee->position?->title ?? $employee->position?->name ?? null,
+                'employment_type' => $employee->employment_status ?? $employee->employment_type,
             ],
             'consents_history' => $employee->pdpConsentLogs()->get()->map(function ($c) {
                 return [

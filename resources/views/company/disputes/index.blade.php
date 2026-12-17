@@ -198,7 +198,7 @@
                 </button>
             </div>
 
-            <form :action="'{{ url('/company/disputes') }}/' + (activeDispute ? activeDispute.id : '') + '/recommendation'" method="POST" class="space-y-3">
+            <form :action="'{{ url('/disputes') }}/' + (activeDispute ? activeDispute.id : '') + '/recommendation'" method="POST" class="space-y-3">
                 @csrf
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Teks Anjuran Tertulis Mediator Disnaker</label>

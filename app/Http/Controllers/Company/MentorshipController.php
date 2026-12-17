@@ -9,6 +9,7 @@ use App\Models\Employee;
 use App\Models\MentorshipPair;
 use App\Models\MentorshipCheckin;
 use App\Services\Talent\MentorshipService;
+use App\Tenancy\TenantManager;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use InvalidArgumentException;
@@ -16,13 +17,15 @@ use InvalidArgumentException;
 class MentorshipController extends Controller
 {
     public function __construct(
-        protected MentorshipService $mentorshipService
+        protected MentorshipService $mentorshipService,
+        protected TenantManager $tenantManager
     ) {}
 
     public function index(Request $request): View
     {
-        $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $tenantId = (int) ($this->tenantManager->getActiveTenantId() ?? session('active_tenant_id') ?? auth()->user()?->active_tenant_id);
+        $company = Company::where('tenant_id', $tenantId)->first() ?? $this->tenantManager->getCompany();
+        abort_if(!$company, 404, 'Data perusahaan tidak ditemukan.');
 
         $pairs = MentorshipPair::with(['mentee.department', 'mentor.department', 'checkins'])
             ->where('tenant_id', $tenantId)
@@ -46,7 +49,7 @@ class MentorshipController extends Controller
 
     public function storePair(Request $request): RedirectResponse
     {
-        $tenantId = session('active_tenant_id');
+        $tenantId = (int) ($this->tenantManager->getActiveTenantId() ?? session('active_tenant_id') ?? auth()->user()?->active_tenant_id);
         $validated = $request->validate([
             'mentee_employee_id' => 'required|exists:employees,id',
             'mentor_employee_id' => 'required|exists:employees,id|different:mentee_employee_id',

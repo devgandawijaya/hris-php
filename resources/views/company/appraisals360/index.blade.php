@@ -402,7 +402,7 @@
                 <h3 class="text-sm font-bold text-slate-900">Catat Progres Bimbingan PIP</h3>
                 <button type="button" @click="showNoteModal = false" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <form :action="'{{ url('company/appraisals360/pips') }}/' + selectedPipId + '/notes'" method="POST" class="space-y-3">
+            <form :action="'{{ url('/appraisals360/pips') }}/' + selectedPipId + '/notes'" method="POST" class="space-y-3">
                 @csrf
                 <div>
                     <div class="text-xs text-slate-500 mb-1 font-semibold" x-text="selectedPipTitle"></div>
@@ -424,7 +424,7 @@
                 <h3 class="text-sm font-bold text-slate-900">Keputusan Akhir Evaluasi PIP</h3>
                 <button type="button" @click="showResolveModal = false" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <form :action="'{{ url('company/appraisals360/pips') }}/' + selectedPipId + '/resolve'" method="POST" class="space-y-3">
+            <form :action="'{{ url('/appraisals360/pips') }}/' + selectedPipId + '/resolve'" method="POST" class="space-y-3">
                 @csrf
                 <div>
                     <div class="text-xs text-slate-500 mb-2 font-semibold" x-text="selectedPipTitle"></div>

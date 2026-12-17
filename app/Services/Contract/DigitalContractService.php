@@ -110,6 +110,7 @@ class DigitalContractService
     {
         $durationText = $end ? "terhitung sejak tanggal {$start->translatedFormat('d F Y')} sampai dengan {$end->translatedFormat('d F Y')}" : "terhitung sejak tanggal {$start->translatedFormat('d F Y')} untuk jangka waktu tidak tertentu (PKWTT)";
         $typeTitle = $type === 'pkwtt' ? 'Perjanjian Kerja Waktu Tidak Tertentu (PKWTT)' : 'Perjanjian Kerja Waktu Tertentu (PKWT)';
+        $formattedWage = number_format($wage, 0, ',', '.');
 
         return <<<HTML
 <h3>PERJANJIAN KERJA {$typeTitle}</h3>
@@ -120,7 +121,7 @@ class DigitalContractService
 <h4>PASAL 2: JANGKA WAKTU PERJANJIAN</h4>
 <p>Perjanjian ini berlaku {$durationText} sesuai dengan ketentuan PP No. 35 Tahun 2021.</p>
 <h4>PASAL 3: UPAH DAN JAMINAN SOSIAL</h4>
-<p>Pihak Kedua berhak menerima upah pokok sebesar Rp " . number_format($wage, 0, ',', '.') . " per bulan, serta diikutsertakan dalam program jaminan sosial BPJS Ketenagakerjaan dan BPJS Kesehatan.</p>
+<p>Pihak Kedua berhak menerima upah pokok sebesar Rp {$formattedWage} per bulan, serta diikutsertakan dalam program jaminan sosial BPJS Ketenagakerjaan dan BPJS Kesehatan.</p>
 <h4>PASAL 4: KERAHASIAAN INFORMASI & INTEGRITAS DATA</h4>
 <p>Pihak Kedua wajib menjaga kerahasiaan data perusahaan, kode sumber, rahasia dagang, serta data pribadi pengguna sesuai UU No. 27 Tahun 2022 tentang Perlindungan Data Pribadi dan UU ITE.</p>
 HTML;

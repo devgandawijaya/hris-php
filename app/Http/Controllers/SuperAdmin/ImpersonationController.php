@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Tenant;
 use App\Services\SuperAdmin\ImpersonationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
 
 class ImpersonationController extends Controller
 {
@@ -25,8 +26,15 @@ class ImpersonationController extends Controller
                 'warning',
                 "Mode Impersonasi Aktif: Anda masuk sebagai {$impersonatedUser->name} pada perusahaan {$tenant->name}."
             );
-        } catch (\Throwable $e) {
+        } catch (\RuntimeException $e) {
             return back()->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            Log::error('Impersonation failed', [
+                'tenant_id' => $tenantId,
+                'super_admin_id' => $superAdmin?->id,
+                'error' => $e->getMessage(),
+            ]);
+            return back()->with('error', 'Gagal memulai sesi impersonasi karena gangguan sistem. Silakan coba kembali beberapa saat lagi.');
         }
     }
 

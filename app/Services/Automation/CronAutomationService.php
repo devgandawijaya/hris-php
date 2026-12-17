@@ -25,8 +25,8 @@ class CronAutomationService
         $now = Carbon::now();
         $targetDate = $now->copy()->addDays(30);
 
-        // Fetch employees with contract ending within 30 days
-        $expiringContracts = Employee::where('employment_status', 'contract')
+        // Fetch employees with PKWT contract ending within 30 days
+        $expiringContracts = Employee::whereIn('employment_status', ['pkwt', 'contract'])
             ->where('status', 'active')
             ->whereNotNull('end_date')
             ->whereBetween('end_date', [$now->toDateString(), $targetDate->toDateString()])
@@ -41,7 +41,7 @@ class CronAutomationService
             $this->notificationService->sendToTenant(
                 $emp->tenant_id,
                 "Peringatan Kontrak PKWT: {$emp->full_name}",
-                "Kontrak kerja PKWT karyawan {$emp->full_name} ({$emp->employee_code}) dari divisi {$emp->department?->name} akan berakhir pada {$emp->end_date->format('d/m/Y')} ({$daysLeftText}). Harap siapkan kompensasi PKWT (PP 35/2021) atau perpanjangan kontrak.",
+                "Kontrak kerja PKWT karyawan {$emp->full_name} ({$emp->employee_number}) dari divisi {$emp->department?->name} akan berakhir pada {$emp->end_date->format('d/m/Y')} ({$daysLeftText}). Harap siapkan kompensasi PKWT (PP 35/2021) atau perpanjangan kontrak.",
                 'warning',
                 route('company.contracts.index')
             );
@@ -117,7 +117,7 @@ class CronAutomationService
         $rangeStart = $today->copy()->subDays(90);
         $rangeEnd = $today->copy()->subDays(75);
 
-        $probationEmployees = Employee::where('employment_status', 'permanent')
+        $probationEmployees = Employee::whereIn('employment_status', ['probation', 'pkwtt', 'permanent'])
             ->where('status', 'active')
             ->whereBetween('join_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
             ->with(['department', 'position'])
@@ -168,6 +168,19 @@ class CronAutomationService
             ->get();
 
         $count = $installments->count();
+
+        foreach ($installments->groupBy('tenant_id') as $tenantId => $tenantInstallments) {
+            if ($tenantId) {
+                $totalNominal = number_format((float) $tenantInstallments->sum('amount'), 0, ',', '.');
+                $this->notificationService->sendToTenant(
+                    (int) $tenantId,
+                    'Pengingat Angsuran Pinjaman Jatuh Tempo',
+                    "Terdapat {$tenantInstallments->count()} cicilan pinjaman/kasbon karyawan senilai total Rp {$totalNominal} yang jatuh tempo dalam 7 hari ke depan dan akan otomatis dipotong pada proses payroll.",
+                    'info',
+                    route('company.loans.index')
+                );
+            }
+        }
 
         $log = CronExecutionLog::create([
             'command_name' => 'hris:process-loan-installments',

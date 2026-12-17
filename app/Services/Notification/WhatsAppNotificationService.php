@@ -53,6 +53,14 @@ class WhatsAppNotificationService
     }
 
     /**
+     * Dispatch a raw or manual test WhatsApp message.
+     */
+    public function sendRaw(int $tenantId, string $phone, string $message, string $template = 'manual_test'): WhatsappNotificationLog
+    {
+        return $this->dispatch($tenantId, $phone, $template, $message);
+    }
+
+    /**
      * Base dispatch mechanism recording to logs table.
      */
     protected function dispatch(int $tenantId, string $phone, string $template, string $message): WhatsappNotificationLog

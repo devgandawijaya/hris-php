@@ -62,6 +62,8 @@ class ClearanceService
             $employee = $clearance->employee;
             if ($employee) {
                 $employee->end_date = $clearance->last_working_day;
+                $employee->resigned_date = $employee->resigned_date ?? $clearance->last_working_day;
+                $employee->termination_date = $employee->termination_date ?? $clearance->last_working_day;
                 $employee->status = 'inactive';
                 $employee->saveQuietly();
             }

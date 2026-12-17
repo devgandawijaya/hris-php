@@ -99,14 +99,34 @@ class VoluntarySeparationService
      */
     public function approveApplication(VssApplication $application, int $approvedByUserId, ?string $effectiveDate = null): VssApplication
     {
+        $settlementDate = $effectiveDate ?? Carbon::now()->addDays(15)->toDateString();
+
         $application->update([
             'status' => 'approved',
             'approved_by_user_id' => $approvedByUserId,
-            'settlement_effective_date' => $effectiveDate ?? Carbon::now()->addDays(15)->toDateString(),
+            'settlement_effective_date' => $settlementDate,
         ]);
 
         $program = $application->program;
         $program->increment('approved_applicants_count');
+
+        // Synchronize employee lifecycle so approved VSS employees do not stay active on payroll
+        $employee = $application->employee;
+        if ($employee && $employee->status === 'active') {
+            $employee->update([
+                'status' => 'inactive',
+                'resigned_date' => $settlementDate,
+                'termination_date' => $settlementDate,
+                'end_date' => $settlementDate,
+            ]);
+
+            $employee->employmentContracts()
+                ->where('status', 'active')
+                ->update([
+                    'status' => 'terminated',
+                    'end_date' => $settlementDate,
+                ]);
+        }
 
         return $application;
     }

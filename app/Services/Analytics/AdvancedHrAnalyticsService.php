@@ -38,17 +38,37 @@ class AdvancedHrAnalyticsService
             })
             ->count();
 
-        // Separations during year
+        // Separations during year (supports termination_date, resigned_date, and end_date for inactive employees)
         $separationsQuery = Employee::where('company_id', $company->id)
-            ->whereNotNull('termination_date')
-            ->whereBetween('termination_date', [$startOfYear->toDateString(), $evalEnd->toDateString()]);
+            ->where(function ($q) use ($startOfYear, $evalEnd) {
+                $range = [$startOfYear->toDateString(), $evalEnd->toDateString()];
+                $q->whereBetween('termination_date', $range)
+                    ->orWhereBetween('resigned_date', $range)
+                    ->orWhere(function ($sub) use ($range) {
+                        $sub->whereIn('status', ['inactive', 'resigned', 'terminated'])
+                            ->whereBetween('end_date', $range);
+                    });
+            });
 
         $totalSeparations = $separationsQuery->count();
 
         $byReason = [
-            'resigned' => (clone $separationsQuery)->where('employment_status', 'resigned')->count(),
-            'terminated' => (clone $separationsQuery)->where('employment_status', 'terminated')->count(),
-            'end_of_contract' => (clone $separationsQuery)->where('employment_status', 'contract_expired')->count(),
+            'resigned' => (clone $separationsQuery)->where(function ($q) {
+                $q->where('employment_status', 'resigned')
+                    ->orWhere('status', 'resigned')
+                    ->orWhereNotNull('resigned_date');
+            })->count(),
+            'terminated' => (clone $separationsQuery)->where(function ($q) {
+                $q->where('employment_status', 'terminated')
+                    ->orWhere('status', 'terminated');
+            })->count(),
+            'end_of_contract' => (clone $separationsQuery)->where(function ($q) {
+                $q->where('employment_status', 'contract_expired')
+                    ->orWhere(function ($sub) {
+                        $sub->where('employment_status', 'pkwt')
+                            ->whereIn('status', ['inactive', 'terminated']);
+                    });
+            })->count(),
         ];
 
         $averageHeadcount = ($headcountStart + $headcountEnd) / 2;

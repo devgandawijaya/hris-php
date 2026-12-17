@@ -99,7 +99,7 @@ class SuccessionController extends Controller
     {
         $tenantId = app(TenantManager::class)->getCurrentTenantId();
         if ($position->tenant_id !== $tenantId) {
-            abort(403);
+            abort(403, 'Anda tidak memiliki akses untuk melihat kandidat suksesi dari perusahaan lain.');
         }
 
         $suggestions = $this->successionService->suggestSuccessorsForPosition($tenantId, $position);

@@ -29,6 +29,13 @@ class Ebupot21ExportService
         $pkp = $reconciliation ? (float) $reconciliation->pkp : max(0.00, floor(($neto - $ptkp) / 1000) * 1000);
         $pph21Annual = $reconciliation ? (float) $reconciliation->pph21_annual_due : 0.00;
         $pph21Paid = $reconciliation ? (float) $reconciliation->pph21_ter_paid_total : 0.00;
+        $pph21KurangLebihBayar = round($pph21Annual - $pph21Paid, 2);
+
+        $naturaAnnual = (float) \App\Models\FringeBenefit::where('tenant_id', $employee->tenant_id)
+            ->where('employee_id', $employee->id)
+            ->where('tax_year', $taxYear)
+            ->where('is_taxable_object', true)
+            ->sum('taxable_natura_value');
 
         // Sequence number e-Bupot 21/26
         $sequence = str_pad((string) $employee->id, 7, '0', STR_PAD_LEFT);
@@ -48,7 +55,7 @@ class Ebupot21ExportService
                 'penerima_npwp' => $employee->npwp,
                 'penerima_nik' => $employee->nik_ktp ?? '3171012345670001',
                 'penerima_nama' => $employee->full_name,
-                'penerima_alamat' => $employee->address ?? 'DKI Jakarta',
+                'penerima_alamat' => $employee->emergencyContacts()->first()?->address ?? $company->address ?? 'DKI Jakarta',
                 'status_ptkp' => $employee->tax_ptkp_status ?? 'TK/0',
                 'jumlah_tanggungan' => $this->parsePtkpDependents($employee->tax_ptkp_status),
                 'masa_perolehan_awal' => 1,
@@ -58,7 +65,7 @@ class Ebupot21ExportService
                 'tunjangan_lain_lembur' => round($grossAnnual * 0.05, 2),
                 'honorarium_imbalan' => 0.00,
                 'premi_asuransi_jkk_jkm' => round($grossAnnual * 0.02, 2),
-                'natura_kenikmatan' => 0.00,
+                'natura_kenikmatan' => round($naturaAnnual, 2),
                 'tantiem_bonus_thr' => round($grossAnnual * 0.08, 2),
                 'penghasilan_bruto' => $grossAnnual,
                 'biaya_jabatan' => $biayaJabatan,
@@ -71,7 +78,7 @@ class Ebupot21ExportService
                 'pkp' => $pkp,
                 'pph21_terutang_setahun' => $pph21Annual,
                 'pph21_telah_dipotong' => $pph21Paid,
-                'pph21_kurang_lebih_bayar' => 0.00,
+                'pph21_kurang_lebih_bayar' => $pph21KurangLebihBayar,
                 'status' => 'published',
                 'published_at' => now(),
             ]

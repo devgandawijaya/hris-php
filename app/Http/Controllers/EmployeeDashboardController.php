@@ -611,6 +611,16 @@ class EmployeeDashboardController extends Controller
 
     public function submit360Feedback(Request $request, PerformanceFeedback360 $feedback): RedirectResponse
     {
+        $user = Auth::user();
+        $employee = Employee::where('user_id', $user->id)->first();
+        if (!$employee) {
+            return back()->with('error', 'Profil karyawan tidak ditemukan.');
+        }
+
+        if ((int) $feedback->reviewer_employee_id !== (int) $employee->id) {
+            abort(403, 'Anda tidak berwenang mengisi penilaian 360 derajat milik karyawan lain.');
+        }
+
         $validated = $request->validate([
             'core_values_score' => 'required|integer|min:1|max:5',
             'leadership_score' => 'required|integer|min:1|max:5',
@@ -656,7 +666,10 @@ class EmployeeDashboardController extends Controller
     public function addEssFamily(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $employee = Employee::where('user_id', $user->id)->firstOrFail();
+        $employee = Employee::where('user_id', $user->id)->first();
+        if (!$employee) {
+            return back()->with('error', 'Profil karyawan belum terhubung dengan akun Anda.');
+        }
 
         $validated = $request->validate([
             'name' => 'required|string|max:150',
@@ -683,7 +696,10 @@ class EmployeeDashboardController extends Controller
     public function addEssEducation(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $employee = Employee::where('user_id', $user->id)->firstOrFail();
+        $employee = Employee::where('user_id', $user->id)->first();
+        if (!$employee) {
+            return back()->with('error', 'Profil karyawan belum terhubung dengan akun Anda.');
+        }
 
         $validated = $request->validate([
             'degree_level' => 'required|string|max:50',
@@ -705,7 +721,10 @@ class EmployeeDashboardController extends Controller
     public function addEssEmploymentHistory(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $employee = Employee::where('user_id', $user->id)->firstOrFail();
+        $employee = Employee::where('user_id', $user->id)->first();
+        if (!$employee) {
+            return back()->with('error', 'Profil karyawan belum terhubung dengan akun Anda.');
+        }
 
         $validated = $request->validate([
             'company_name' => 'required|string|max:150',
@@ -727,7 +746,10 @@ class EmployeeDashboardController extends Controller
     public function addEssEmergencyContact(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $employee = Employee::where('user_id', $user->id)->firstOrFail();
+        $employee = Employee::where('user_id', $user->id)->first();
+        if (!$employee) {
+            return back()->with('error', 'Profil karyawan belum terhubung dengan akun Anda.');
+        }
 
         $validated = $request->validate([
             'contact_name' => 'required|string|max:150',
@@ -749,7 +771,10 @@ class EmployeeDashboardController extends Controller
     public function submitEssBusinessTrip(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $employee = Employee::where('user_id', $user->id)->firstOrFail();
+        $employee = Employee::where('user_id', $user->id)->first();
+        if (!$employee) {
+            return back()->with('error', 'Profil karyawan belum terhubung dengan akun Anda.');
+        }
 
         $validated = $request->validate([
             'purpose' => ['required', 'string', 'max:255'],
@@ -850,7 +875,10 @@ class EmployeeDashboardController extends Controller
     public function requestEssFwa(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $employee = Employee::where('user_id', $user->id)->firstOrFail();
+        $employee = Employee::where('user_id', $user->id)->first();
+        if (!$employee) {
+            return back()->with('error', 'Profil karyawan belum terhubung dengan akun Anda.');
+        }
 
         $validated = $request->validate([
             'date' => ['required', 'date'],

@@ -2,12 +2,18 @@
 
 namespace App\Services\Payroll;
 
+use App\Models\CompanySetting;
 use App\Models\Employee;
+use App\Models\FringeBenefit;
+use App\Models\LoanInstallment;
+use App\Models\OvertimeOrder;
 use App\Models\Payroll;
 use App\Models\PayrollPeriod;
 use App\Models\OvertimeRequest;
 use App\Models\Reimbursement;
+use App\Models\UnionDuesDeduction;
 use App\Services\Compliance\BpjsCalculator;
+use App\Services\Compliance\OvertimeCalculator;
 use App\Services\Compliance\Pph21TerCalculator;
 use Illuminate\Support\Facades\DB;
 
@@ -109,29 +115,115 @@ class PayrollProcessorService
         }
 
         $allowancesTotal = $fixedAllowancesTotal + $variableAllowancesTotal;
+        $bpjsBaseWage = $basicSalary + $fixedAllowancesTotal;
 
-        // 2. Fetch approved Overtime during the period
-        $overtimePay = (float) OvertimeRequest::query()
+        // 2. Fetch approved Overtime (Phase 1 OvertimeRequest + Phase 14 verified SPL OvertimeOrder)
+        $legacyOvertimePay = (float) OvertimeRequest::query()
             ->where('tenant_id', $period->tenant_id)
             ->where('employee_id', $employee->id)
             ->where('status', 'approved')
             ->whereBetween('date', [$period->start_date->format('Y-m-d'), $period->end_date->format('Y-m-d')])
             ->sum('calculated_pay');
 
-        // 3. Fetch approved Reimbursements pending disbursement
+        $splOrders = OvertimeOrder::query()
+            ->where('tenant_id', $period->tenant_id)
+            ->where('employee_id', $employee->id)
+            ->where('status', 'verified')
+            ->whereBetween('overtime_date', [$period->start_date->format('Y-m-d'), $period->end_date->format('Y-m-d')])
+            ->get();
+
+        $splOvertimePay = 0.0;
+        if ($splOrders->isNotEmpty()) {
+            $otCalculator = app(OvertimeCalculator::class);
+            foreach ($splOrders as $order) {
+                $hours = (float) ($order->actual_duration_hours ?? $order->planned_duration_hours ?? 0);
+                if ($hours > 0) {
+                    $calc = $otCalculator->calculate($bpjsBaseWage, $hours, (bool) $order->is_day_off);
+                    $splOvertimePay += (float) $calc['overtime_pay'];
+                }
+            }
+        }
+
+        $overtimePay = round($legacyOvertimePay + $splOvertimePay, 2);
+
+        // 3. Fetch approved Reimbursements pending disbursement (preserve already linked ones on draft re-run)
+        $existingPayroll = Payroll::query()
+            ->where('tenant_id', $period->tenant_id)
+            ->where('payroll_period_id', $period->id)
+            ->where('employee_id', $employee->id)
+            ->first();
+
         $reimbursements = Reimbursement::query()
             ->where('tenant_id', $period->tenant_id)
             ->where('employee_id', $employee->id)
             ->where('status', 'approved_finance')
-            ->whereNull('payroll_id')
+            ->where(function ($q) use ($existingPayroll) {
+                $q->whereNull('payroll_id');
+                if ($existingPayroll) {
+                    $q->orWhere('payroll_id', $existingPayroll->id);
+                }
+            })
             ->where('expense_date', '<=', $period->end_date->format('Y-m-d'))
             ->get();
 
         $reimbursementPay = (float) $reimbursements->sum('amount');
 
-        // 4. Base wage for BPJS (Gaji Pokok + Tunjangan Tetap)
-        $bpjsBaseWage = $basicSalary + $fixedAllowancesTotal;
-        $bpjsResult = $this->bpjsCalculator->calculate($bpjsBaseWage);
+        // 3b. Fetch due Loan Installments for this period
+        $dueInstallments = LoanInstallment::query()
+            ->where('tenant_id', $period->tenant_id)
+            ->where('status', 'pending')
+            ->whereBetween('due_date', [$period->start_date->format('Y-m-d'), $period->end_date->format('Y-m-d')])
+            ->whereHas('loan', function ($q) use ($employee) {
+                $q->where('employee_id', $employee->id)
+                    ->whereIn('status', ['approved', 'active']);
+            })
+            ->get();
+
+        $loanDeductionTotal = (float) $dueInstallments->sum('amount');
+        if ($loanDeductionTotal > 0) {
+            $customDeductionsTotal += $loanDeductionTotal;
+            $itemizedDeductions[] = [
+                'name' => 'Potongan Cicilan Pinjaman / Kasbon',
+                'amount' => $loanDeductionTotal,
+            ];
+        }
+
+        // 3c. Fetch active Union Check-Off Dues
+        $unionDuesTotal = (float) UnionDuesDeduction::query()
+            ->where('tenant_id', $period->tenant_id)
+            ->where('employee_id', $employee->id)
+            ->where('is_active', true)
+            ->sum('monthly_dues_amount');
+
+        if ($unionDuesTotal > 0) {
+            $customDeductionsTotal += $unionDuesTotal;
+            $itemizedDeductions[] = [
+                'name' => 'Iuran Serikat Pekerja (Check-Off)',
+                'amount' => $unionDuesTotal,
+            ];
+        }
+
+        // 3d. Fetch Taxable Fringe Benefits / Pajak Natura (PMK 66/2023)
+        $taxableNatura = (float) FringeBenefit::query()
+            ->where('tenant_id', $period->tenant_id)
+            ->where('employee_id', $employee->id)
+            ->where('tax_year', (int) $period->start_date->format('Y'))
+            ->where('period_month', (int) $period->start_date->format('n'))
+            ->where('is_taxable_object', true)
+            ->sum('taxable_natura_value');
+
+        // 4. Base wage for BPJS (Gaji Pokok + Tunjangan Tetap) using CompanySetting if configured
+        $companySetting = CompanySetting::withoutGlobalScopes()
+            ->where('tenant_id', $period->tenant_id)
+            ->when($employee->company_id, fn ($q) => $q->where('company_id', $employee->company_id))
+            ->first();
+
+        $bpjsResult = $this->bpjsCalculator->calculate(
+            $bpjsBaseWage,
+            $companySetting?->jkk_risk_grade ?? 'low',
+            $companySetting?->bpjs_kes_max_cap ? (float) $companySetting->bpjs_kes_max_cap : null,
+            $companySetting?->bpjs_tk_jp_max_cap ? (float) $companySetting->bpjs_tk_jp_max_cap : null
+        );
 
         $bpjsTkEmployee = $bpjsResult['bpjs_tk_total_employee'];
         $bpjsTkEmployer = $bpjsResult['bpjs_tk_total_employer'];
@@ -140,11 +232,12 @@ class PayrollProcessorService
 
         // 5. Gross Salary = Basic Salary + All Allowances + Overtime Pay
         $grossSalary = $basicSalary + $allowancesTotal + $overtimePay;
+        $taxableGrossSalary = $grossSalary + $taxableNatura;
 
-        // 6. PPh 21 TER Calculation (PP 58/2023 & PMK 168/2023)
+        // 6. PPh 21 TER Calculation (PP 58/2023 & PMK 168/2023 + PMK 66/2023 Natura)
         $ptkpStatus = $employee->tax_ptkp_status ?: 'TK/0';
         $hasNpwp = !empty($employee->npwp);
-        $taxResult = $this->pph21Calculator->calculateMonthly($grossSalary, $ptkpStatus, $hasNpwp);
+        $taxResult = $this->pph21Calculator->calculateMonthly($taxableGrossSalary, $ptkpStatus, $hasNpwp);
         $pph21Tax = $taxResult['tax'];
 
         // 7. Deductions total (excluding tax, separated for clean reporting)
@@ -163,6 +256,7 @@ class PayrollProcessorService
                 'allowances_itemized' => $itemizedAllowances,
                 'overtime_pay' => $overtimePay,
                 'reimbursement_pay' => $reimbursementPay,
+                'taxable_natura' => $taxableNatura,
                 'gross_salary' => $grossSalary,
             ],
             'deductions' => [
@@ -171,6 +265,8 @@ class PayrollProcessorService
                 'bpjs_tk_total_employee' => $bpjsTkEmployee,
                 'bpjs_kes_employee' => $bpjsKesEmployee,
                 'pph21_tax' => $pph21Tax,
+                'loan_deductions' => $loanDeductionTotal,
+                'union_dues' => $unionDuesTotal,
                 'custom_deductions' => $customDeductionsTotal,
                 'deductions_itemized' => $itemizedDeductions,
                 'total_deductions' => $deductionsTotal + $pph21Tax,
@@ -190,6 +286,7 @@ class PayrollProcessorService
                 'ter_rate' => $taxResult['rate'],
                 'effective_rate' => $taxResult['effective_rate'],
                 'has_npwp' => $hasNpwp,
+                'taxable_natura' => $taxableNatura,
             ],
             'net_take_home_pay' => $takeHomePay,
         ];
@@ -202,6 +299,7 @@ class PayrollProcessorService
                 'employee_id' => $employee->id,
             ],
             [
+                'company_id' => $employee->company_id,
                 'basic_salary' => $basicSalary,
                 'allowances_total' => $allowancesTotal,
                 'overtime_pay' => $overtimePay,
@@ -219,9 +317,17 @@ class PayrollProcessorService
             ]
         );
 
-        // Attach reimbursements to this payroll
+        // Attach reimbursements & due loan installments to this payroll/period
         foreach ($reimbursements as $reimbursement) {
-            $reimbursement->update(['payroll_id' => $payroll->id]);
+            if ($reimbursement->payroll_id !== $payroll->id) {
+                $reimbursement->update(['payroll_id' => $payroll->id]);
+            }
+        }
+
+        foreach ($dueInstallments as $installment) {
+            if ($installment->payroll_period_id !== $period->id) {
+                $installment->update(['payroll_period_id' => $period->id]);
+            }
         }
 
         return $payroll;
@@ -258,6 +364,27 @@ class PayrollProcessorService
                     'status' => 'paid',
                     'paid_at' => $now,
                 ]);
+
+            // Mark loan installments linked to this payroll period as paid & update remaining balances
+            $linkedInstallments = LoanInstallment::where('payroll_period_id', $period->id)
+                ->where('status', 'pending')
+                ->with('loan')
+                ->get();
+
+            foreach ($linkedInstallments as $inst) {
+                $inst->update([
+                    'status' => 'paid',
+                    'paid_at' => $now,
+                ]);
+
+                if ($inst->loan) {
+                    $newRemaining = max(0, (float) $inst->loan->remaining_balance - (float) $inst->amount);
+                    $inst->loan->update([
+                        'remaining_balance' => $newRemaining,
+                        'status' => $newRemaining <= 0 ? 'paid_off' : $inst->loan->status,
+                    ]);
+                }
+            }
         });
     }
 }

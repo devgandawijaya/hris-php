@@ -54,15 +54,19 @@ class EsopGrantController extends Controller
 
         $employee = Employee::findOrFail($validated['employee_id']);
 
-        $this->esopService->issueGrant(
-            $employee,
-            (int) $validated['total_shares_granted'],
-            (float) $validated['strike_price_per_share'],
-            (float) $validated['fair_market_value'],
-            $validated['grant_date'],
-            (int) $validated['vesting_schedule_years'],
-            (int) $validated['cliff_months']
-        );
+        try {
+            $this->esopService->issueGrant(
+                $employee,
+                (int) $validated['total_shares_granted'],
+                (float) $validated['strike_price_per_share'],
+                (float) $validated['fair_market_value'],
+                $validated['grant_date'],
+                (int) $validated['vesting_schedule_years'],
+                (int) $validated['cliff_months']
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('esop.index')->with('success', 'Grant Opsi Saham (ESOP) berhasil diterbitkan untuk karyawan terpilih.');
     }

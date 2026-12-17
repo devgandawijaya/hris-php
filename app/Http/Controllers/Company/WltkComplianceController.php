@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Company;
 use App\Models\WltkReport;
 use App\Services\Compliance\WltkComplianceService;
+use App\Tenancy\TenantManager;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,13 +15,15 @@ use Symfony\Component\HttpFoundation\Response;
 class WltkComplianceController extends Controller
 {
     public function __construct(
-        protected WltkComplianceService $wltkService
+        protected WltkComplianceService $wltkService,
+        protected TenantManager $tenantManager
     ) {}
 
     public function index(Request $request): View
     {
-        $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $tenantId = (int) ($this->tenantManager->getActiveTenantId() ?? session('active_tenant_id') ?? auth()->user()?->active_tenant_id);
+        $company = Company::where('tenant_id', $tenantId)->first() ?? $this->tenantManager->getCompany();
+        abort_if(!$company, 404, 'Data perusahaan tidak ditemukan.');
 
         $reports = WltkReport::where('tenant_id', $tenantId)
             ->where('company_id', $company->id)
@@ -34,8 +37,9 @@ class WltkComplianceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $tenantId = session('active_tenant_id');
-        $company = Company::where('tenant_id', $tenantId)->first() ?? Company::first();
+        $tenantId = (int) ($this->tenantManager->getActiveTenantId() ?? session('active_tenant_id') ?? auth()->user()?->active_tenant_id);
+        $company = Company::where('tenant_id', $tenantId)->first() ?? $this->tenantManager->getCompany();
+        abort_if(!$company, 404, 'Data perusahaan tidak ditemukan.');
 
         $validated = $request->validate([
             'reporting_year' => 'required|integer|min:2020|max:2035',

@@ -63,8 +63,10 @@ class EmployeeController extends Controller
 
     public function create(): View|RedirectResponse
     {
-        $tenantId = session('active_tenant_id');
-        $tenant = $tenantId ? Tenant::find($tenantId) : null;
+        $tenant = $this->tenantManager->getTenant();
+        if (!$tenant && ($tenantId = session('active_tenant_id'))) {
+            $tenant = Tenant::find($tenantId);
+        }
         if ($tenant && !$this->planGatingService->canAddEmployee($tenant)) {
             $usage = $this->planGatingService->getEmployeeUsage($tenant);
             return redirect()->route('company.employees.index')->with(
@@ -82,12 +84,14 @@ class EmployeeController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $tenantId = session('active_tenant_id');
-        $tenant = $tenantId ? Tenant::find($tenantId) : null;
+        $tenant = $this->tenantManager->getTenant();
+        if (!$tenant && ($tenantId = session('active_tenant_id'))) {
+            $tenant = Tenant::find($tenantId);
+        }
         if ($tenant && !$this->planGatingService->canAddEmployee($tenant)) {
             return back()->withInput()->with('error', "Gagal menambah karyawan: Kuota paket langganan aktif telah mencapai batas maksimal.");
         }
-        $tenantId = $this->tenantManager->getActiveTenantId();
+        $tenantId = $this->tenantManager->getActiveTenantId() ?? $tenant?->id;
         $company = $this->tenantManager->getCompany();
 
         $validated = $request->validate([
@@ -105,8 +109,8 @@ class EmployeeController extends Controller
             'npwp' => 'nullable|string|max:30',
             'bpjs_tk_number' => 'nullable|string|max:30',
             'bpjs_kes_number' => 'nullable|string|max:30',
-            'department_id' => 'nullable|exists:departments,id',
-            'position_id' => 'nullable|exists:positions,id',
+            'department_id' => ['nullable', \Illuminate\Validation\Rule::exists('departments', 'id')->where('tenant_id', $tenantId)],
+            'position_id' => ['nullable', \Illuminate\Validation\Rule::exists('positions', 'id')->where('tenant_id', $tenantId)],
             'employment_status' => 'required|in:pkwtt,pkwt,probation,internship',
             'join_date' => 'required|date',
             'end_date' => 'nullable|date|after_or_equal:join_date',
@@ -116,6 +120,17 @@ class EmployeeController extends Controller
             'basic_salary' => 'required|numeric|min:0',
             'create_user_account' => 'nullable|boolean',
         ]);
+
+        // Prevent hijacking existing Super Admin or unrelated tenant user accounts
+        if ($request->boolean('create_user_account')) {
+            $existingUser = User::where('email', $validated['email'])->first();
+            if ($existingUser) {
+                $belongsToThisTenant = $existingUser->tenants()->where('tenants.id', $tenantId)->exists();
+                if ($existingUser->is_super_admin || !$belongsToThisTenant) {
+                    return back()->withInput()->with('error', 'Email tersebut sudah terdaftar pada akun lain di sistem. Gunakan alamat email perusahaan yang berbeda untuk membuat akun ESS.');
+                }
+            }
+        }
 
         $employee = DB::transaction(function () use ($validated, $tenantId, $company, $request) {
             $userId = null;
@@ -127,7 +142,7 @@ class EmployeeController extends Controller
                     [
                         'name' => trim(($validated['first_name'] ?? '') . ' ' . ($validated['last_name'] ?? '')),
                         'phone' => $validated['phone'] ?? null,
-                        'password' => Hash::make('Password123#'), // Default temp password
+                        'password' => Hash::make('Password123#'),
                         'active_tenant_id' => $tenantId,
                         'email_verified_at' => now(),
                     ]
@@ -433,13 +448,37 @@ class EmployeeController extends Controller
     public function assignSupervisor(Request $request, int $id): RedirectResponse
     {
         $employee = Employee::findOrFail($id);
+        $tenantId = $this->tenantManager->getActiveTenantId();
 
         $validated = $request->validate([
-            'reports_to_id' => 'nullable|exists:employees,id|different:id',
+            'reports_to_id' => [
+                'nullable',
+                'integer',
+                \Illuminate\Validation\Rule::exists('employees', 'id')->where('tenant_id', $tenantId),
+            ],
         ]);
 
+        $supervisorId = $validated['reports_to_id'] ?? null;
+
+        if ($supervisorId !== null) {
+            if ((int) $supervisorId === $employee->id) {
+                return back()->with('error', 'Karyawan tidak dapat ditetapkan sebagai atasan bagi dirinya sendiri.');
+            }
+
+            // Prevent circular reporting hierarchy (A -> B -> A)
+            $cursor = Employee::find($supervisorId);
+            $hops = 0;
+            while ($cursor && $hops < 50) {
+                if ($cursor->id === $employee->id) {
+                    return back()->with('error', 'Penetapan atasan ditolak karena membentuk struktur pelaporan melingkar (circular hierarchy).');
+                }
+                $cursor = $cursor->reports_to_id ? Employee::find($cursor->reports_to_id) : null;
+                $hops++;
+            }
+        }
+
         $employee->update([
-            'reports_to_id' => $validated['reports_to_id'] ?? null,
+            'reports_to_id' => $supervisorId,
         ]);
 
         return back()->with('success', 'Atasan langsung (Supervisor) berhasil diperbarui.');

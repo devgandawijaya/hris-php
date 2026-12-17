@@ -87,8 +87,8 @@ class ImpersonationService
             ]);
         }
 
-        // Forget impersonation session
-        Session::forget(['impersonator_super_admin_id', 'impersonated_tenant_id']);
+        // Forget impersonation and tenant session so SuperAdmin isn't bound to impersonated tenant
+        Session::forget(['impersonator_super_admin_id', 'impersonated_tenant_id', 'active_tenant_id']);
 
         // Log back as super admin
         Auth::login($superAdmin);

@@ -16,7 +16,7 @@ class MultiChannelNotificationService
     {
         $defaultParams = [
             'employee_name' => $employee->full_name,
-            'employee_nik' => $employee->nik ?? $employee->employee_id ?? 'N/A',
+            'employee_nik' => $employee->employee_number ?? $employee->nik ?? 'N/A',
             'company_name' => $employee->company?->name ?? 'RiHRIS Enterprise',
             'department' => $employee->department?->name ?? 'Umum',
             'position' => $employee->position?->title ?? 'Staf',
@@ -41,10 +41,10 @@ class MultiChannelNotificationService
             ? ($employee->phone ?? $employee->emergencyContacts?->first()?->phone ?? '081234567890')
             : ($employee->email ?? 'employee@example.com');
 
-        $subject = $template->subject ? $template->render(array_merge([
+        $subject = $template->renderSubject(array_merge([
             'employee_name' => $employee->full_name,
             'company_name' => $employee->company?->name ?? 'RiHRIS',
-        ], $params)) : null;
+        ], $params));
 
         // Dispatched record
         return NotificationDispatchLog::create([
@@ -75,7 +75,7 @@ class MultiChannelNotificationService
             'channel' => $template->channel,
             'recipient_name' => $employee->full_name,
             'recipient_target' => $target,
-            'subject' => $template->subject ? $template->render($params) : null,
+            'subject' => $template->renderSubject($params),
             'body' => $renderedBody,
             'estimated_chars' => mb_strlen($renderedBody),
         ];

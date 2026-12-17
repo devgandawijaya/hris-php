@@ -134,9 +134,53 @@ Route::middleware(['auth', 'super.admin'])->prefix('super-admin')->name('super.a
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
-    // Tenant switcher
+    // Shared Tenant Routes (Accessible by both HR/Admin and Employees)
     Route::post('/switch-tenant/{tenantId}', [TenantSwitchController::class, 'switch'])->name('tenant.switch');
 
+    // In-App Notification Center (Shared for all tenant users)
+    Route::prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::post('/{id}/read', [NotificationController::class, 'markAsRead'])->name('read');
+        Route::post('/read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all');
+    });
+
+    // Employee Self-Service (ESS)
+    Route::prefix('ess')->name('ess.')->group(function () {
+        Route::get('/dashboard', [EmployeeDashboardController::class, 'index'])->name('dashboard');
+        Route::post('/clock', [EmployeeDashboardController::class, 'clock'])->name('clock');
+        Route::post('/leave', [EmployeeDashboardController::class, 'submitLeave'])->name('leave.submit');
+        Route::post('/corrections', [EmployeeDashboardController::class, 'submitCorrection'])->name('correction.submit');
+        Route::post('/overtime', [EmployeeDashboardController::class, 'submitOvertime'])->name('overtime.submit');
+        Route::post('/reimbursement', [EmployeeDashboardController::class, 'submitReimbursement'])->name('reimbursement.submit');
+        Route::post('/self-appraisal', [EmployeeDashboardController::class, 'submitSelfAppraisal'])->name('self-appraisal.submit');
+        Route::post('/kpi-progress/{goal}', [EmployeeDashboardController::class, 'updateKpiProgress'])->name('kpi-progress.update');
+        Route::post('/profile', [EmployeeDashboardController::class, 'updateProfile'])->name('profile.update');
+        Route::post('/grievance', [EmployeeDashboardController::class, 'submitGrievance'])->name('grievance.submit');
+        Route::post('/helpdesk', [EmployeeDashboardController::class, 'submitHelpdeskTicket'])->name('helpdesk.submit');
+        Route::post('/loan', [EmployeeDashboardController::class, 'applyLoan'])->name('loan.apply');
+        Route::post('/surveys/{survey}/submit', [EmployeeDashboardController::class, 'submitSurvey'])->name('surveys.submit');
+        Route::post('/360/{feedback}', [EmployeeDashboardController::class, 'submit360Feedback'])->name('360.submit');
+        Route::post('/attendance/qr', [EmployeeDashboardController::class, 'clockWithQr'])->name('attendance.qr');
+        Route::post('/profile/family', [EmployeeDashboardController::class, 'addEssFamily'])->name('profile.family');
+        Route::post('/profile/education', [EmployeeDashboardController::class, 'addEssEducation'])->name('profile.education');
+        Route::post('/profile/history', [EmployeeDashboardController::class, 'addEssEmploymentHistory'])->name('profile.history');
+        Route::post('/profile/emergency', [EmployeeDashboardController::class, 'addEssEmergencyContact'])->name('profile.emergency');
+        Route::post('/business-trip', [EmployeeDashboardController::class, 'submitEssBusinessTrip'])->name('business-trip.submit');
+        Route::post('/business-trip/{order}/expense', [EmployeeDashboardController::class, 'addEssBusinessTripExpense'])->name('business-trip.expense');
+        Route::get('/form1721a1/{record}', [EmployeeDashboardController::class, 'viewEssForm1721A1'])->name('form1721a1.show');
+        Route::get('/paklaring/{letter}', [EmployeeDashboardController::class, 'viewEssPaklaring'])->name('paklaring.show');
+        Route::post('/contracts/{contract}/sign', [EmployeeDashboardController::class, 'signEssContract'])->name('contract.sign');
+        Route::get('/certificates/{certificate}', [EmployeeDashboardController::class, 'viewEssCertificate'])->name('certificate.show');
+        Route::post('/fwa', [EmployeeDashboardController::class, 'requestEssFwa'])->name('fwa.request');
+        Route::get('/payslip/{payroll}', [PayslipController::class, 'employeePayslip'])->name('payslip.show');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Company Management & HR Administration Routes (RBAC Protected)
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('company.admin')->group(function () {
     // Company Admin & HR Dashboard
     Route::get('/dashboard', [CompanyDashboardController::class, 'index'])->name('company.dashboard');
 
@@ -292,36 +336,7 @@ Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
     });
     Route::get('/trainings', [TrainingController::class, 'index'])->name('company.trainings.index');
 
-    // 16. Employee Self-Service (ESS)
-    Route::prefix('ess')->name('ess.')->group(function () {
-        Route::get('/dashboard', [EmployeeDashboardController::class, 'index'])->name('dashboard');
-        Route::post('/clock', [EmployeeDashboardController::class, 'clock'])->name('clock');
-        Route::post('/leave', [EmployeeDashboardController::class, 'submitLeave'])->name('leave.submit');
-        Route::post('/corrections', [EmployeeDashboardController::class, 'submitCorrection'])->name('correction.submit');
-        Route::post('/overtime', [EmployeeDashboardController::class, 'submitOvertime'])->name('overtime.submit');
-        Route::post('/reimbursement', [EmployeeDashboardController::class, 'submitReimbursement'])->name('reimbursement.submit');
-        Route::post('/self-appraisal', [EmployeeDashboardController::class, 'submitSelfAppraisal'])->name('self-appraisal.submit');
-        Route::post('/kpi-progress/{goal}', [EmployeeDashboardController::class, 'updateKpiProgress'])->name('kpi-progress.update');
-        Route::post('/profile', [EmployeeDashboardController::class, 'updateProfile'])->name('profile.update');
-        Route::post('/grievance', [EmployeeDashboardController::class, 'submitGrievance'])->name('grievance.submit');
-        Route::post('/helpdesk', [EmployeeDashboardController::class, 'submitHelpdeskTicket'])->name('helpdesk.submit');
-        Route::post('/loan', [EmployeeDashboardController::class, 'applyLoan'])->name('loan.apply');
-        Route::post('/surveys/{survey}/submit', [EmployeeDashboardController::class, 'submitSurvey'])->name('surveys.submit');
-        Route::post('/360/{feedback}', [EmployeeDashboardController::class, 'submit360Feedback'])->name('360.submit');
-        Route::post('/attendance/qr', [EmployeeDashboardController::class, 'clockWithQr'])->name('attendance.qr');
-        Route::post('/profile/family', [EmployeeDashboardController::class, 'addEssFamily'])->name('profile.family');
-        Route::post('/profile/education', [EmployeeDashboardController::class, 'addEssEducation'])->name('profile.education');
-        Route::post('/profile/history', [EmployeeDashboardController::class, 'addEssEmploymentHistory'])->name('profile.history');
-        Route::post('/profile/emergency', [EmployeeDashboardController::class, 'addEssEmergencyContact'])->name('profile.emergency');
-        Route::post('/business-trip', [EmployeeDashboardController::class, 'submitEssBusinessTrip'])->name('business-trip.submit');
-        Route::post('/business-trip/{order}/expense', [EmployeeDashboardController::class, 'addEssBusinessTripExpense'])->name('business-trip.expense');
-        Route::get('/form1721a1/{record}', [EmployeeDashboardController::class, 'viewEssForm1721A1'])->name('form1721a1.show');
-        Route::get('/paklaring/{letter}', [EmployeeDashboardController::class, 'viewEssPaklaring'])->name('paklaring.show');
-        Route::post('/contracts/{contract}/sign', [EmployeeDashboardController::class, 'signEssContract'])->name('contract.sign');
-        Route::get('/certificates/{certificate}', [EmployeeDashboardController::class, 'viewEssCertificate'])->name('certificate.show');
-        Route::post('/fwa', [EmployeeDashboardController::class, 'requestEssFwa'])->name('fwa.request');
-        Route::get('/payslip/{payroll}', [PayslipController::class, 'employeePayslip'])->name('payslip.show');
-    });
+    // (ESS routes moved above company.admin RBAC boundary)
 
     // --- PHASE 5: ENTERPRISE ROUTES ---
 
@@ -411,12 +426,7 @@ Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
         Route::post('/{termination}/pay', [TerminationController::class, 'markPaid'])->name('pay');
     });
 
-    // 28. In-App Notification Center
-    Route::prefix('notifications')->name('notifications.')->group(function () {
-        Route::get('/', [NotificationController::class, 'index'])->name('index');
-        Route::post('/{id}/read', [NotificationController::class, 'markAsRead'])->name('read');
-        Route::post('/read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all');
-    });
+    // (In-App Notification Center moved above company.admin RBAC boundary)
 
     // --- PHASE 8: FINANCIAL WELL-BEING & ADVANCED ENGAGEMENT ---
 
@@ -872,4 +882,5 @@ Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
     Route::prefix('zero-trust')->group(function () {
         Route::get('/', [App\Http\Controllers\Company\ZeroTrustSecurityController::class, 'index'])->name('zero-trust.index');
     });
+    }); // end company.admin RBAC group
 });

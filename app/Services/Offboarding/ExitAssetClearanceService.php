@@ -114,6 +114,19 @@ class ExitAssetClearanceService
             'RiHRIS Core Employee Portal' => $employee->email,
         ];
 
+        // Actually revoke employee's RiHRIS tenant access & active sessions when user account exists
+        if ($employee && $employee->user_id) {
+            $user = User::find($employee->user_id);
+            if ($user && !$user->is_super_admin) {
+                $user->tenants()->detach($tenantId);
+                if ((int) $user->active_tenant_id === (int) $tenantId) {
+                    $user->active_tenant_id = $user->tenants()->first()?->id;
+                    $user->save();
+                }
+                \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->id)->delete();
+            }
+        }
+
         foreach ($targetSystems as $systemName => $accountIdentifier) {
             SystemAccessRevocationLog::firstOrCreate(
                 [

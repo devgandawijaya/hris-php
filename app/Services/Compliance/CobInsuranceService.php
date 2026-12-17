@@ -55,7 +55,7 @@ class CobInsuranceService
         bool $applyUsage = true
     ): array {
         if ($totalHospitalBill <= 0) {
-            throw new InvalidArgumentException('Total hospital bill must be greater than zero.');
+            throw new InvalidArgumentException('Total tagihan rumah sakit harus lebih besar dari Rp 0.');
         }
 
         $bpjsPayment = min($totalHospitalBill, max(0.0, $bpjsCoveredAmount));

@@ -62,7 +62,11 @@ class EmployeeApiController extends Controller
         $employee = Employee::where('tenant_id', $tenant->id)
             ->with(['department', 'position', 'contracts'])
             ->where(function ($q) use ($id) {
-                $q->where('id', $id)->orWhere('employee_number', $id);
+                if (ctype_digit($id)) {
+                    $q->where('id', (int) $id)->orWhere('employee_number', $id);
+                } else {
+                    $q->where('employee_number', $id);
+                }
             })
             ->first();
 
@@ -98,8 +102,8 @@ class EmployeeApiController extends Controller
             'employment_status' => 'nullable|in:pkwtt,pkwt,probation,internship',
             'join_date' => 'required|date',
             'end_date' => 'nullable|date|after_or_equal:join_date',
-            'department_id' => 'nullable|integer',
-            'position_id' => 'nullable|integer',
+            'department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')->where('tenant_id', $tenant->id)],
+            'position_id' => ['nullable', 'integer', Rule::exists('positions', 'id')->where('tenant_id', $tenant->id)],
             'basic_salary' => 'nullable|numeric|min:0',
             'status' => 'nullable|in:active,suspended,resigned,terminated',
         ]);
@@ -127,7 +131,11 @@ class EmployeeApiController extends Controller
 
         $employee = Employee::where('tenant_id', $tenant->id)
             ->where(function ($q) use ($id) {
-                $q->where('id', $id)->orWhere('employee_number', $id);
+                if (ctype_digit($id)) {
+                    $q->where('id', (int) $id)->orWhere('employee_number', $id);
+                } else {
+                    $q->where('employee_number', $id);
+                }
             })
             ->first();
 
@@ -143,8 +151,8 @@ class EmployeeApiController extends Controller
             'last_name' => 'nullable|string|max:100',
             'phone' => 'nullable|string|max:50',
             'gender' => 'nullable|in:male,female',
-            'department_id' => 'nullable|integer',
-            'position_id' => 'nullable|integer',
+            'department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')->where('tenant_id', $tenant->id)],
+            'position_id' => ['nullable', 'integer', Rule::exists('positions', 'id')->where('tenant_id', $tenant->id)],
             'employment_status' => 'nullable|in:pkwtt,pkwt,probation,internship',
             'basic_salary' => 'nullable|numeric|min:0',
             'status' => 'nullable|in:active,suspended,resigned,terminated',

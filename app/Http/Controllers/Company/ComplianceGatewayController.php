@@ -50,6 +50,8 @@ class ComplianceGatewayController extends Controller
 
     public function storeUmk(Request $request): RedirectResponse
     {
+        $tenant = $this->tenantManager->getTenant();
+
         $validated = $request->validate([
             'province' => 'required|string|max:100',
             'city_or_regency' => 'required|string|max:100',
@@ -60,6 +62,7 @@ class ComplianceGatewayController extends Controller
 
         RegionalMinimumWage::updateOrCreate(
             [
+                'tenant_id' => $tenant->id,
                 'province' => $validated['province'],
                 'city_or_regency' => $validated['city_or_regency'],
                 'year' => (int) $validated['year'],
@@ -75,12 +78,14 @@ class ComplianceGatewayController extends Controller
 
     public function generateBpjsReport(Request $request): RedirectResponse
     {
+        $tenant = $this->tenantManager->getTenant();
+
         $validated = $request->validate([
             'payroll_period_id' => 'required|exists:payroll_periods,id',
             'report_type' => 'required|in:bpjs_tk_sipp,bpjs_kes_edabu',
         ]);
 
-        $period = PayrollPeriod::findOrFail($validated['payroll_period_id']);
+        $period = PayrollPeriod::where('tenant_id', $tenant->id)->findOrFail($validated['payroll_period_id']);
 
         if ($validated['report_type'] === 'bpjs_tk_sipp') {
             $report = $this->complianceService->generateBpjsTkSippReport($period);

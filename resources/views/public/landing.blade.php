@@ -47,6 +47,22 @@
                 <span class="font-medium">{{ session('success') }}</span>
             </div>
         @endif
+        @if(session('error'))
+            <div class="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-3 shadow-xs">
+                <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 shrink-0"></i>
+                <span class="font-medium">{{ session('error') }}</span>
+            </div>
+        @endif
+        @if($errors->any())
+            <div class="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm shadow-xs">
+                <div class="font-bold mb-1">Mohon periksa kembali isian formulir Anda:</div>
+                <ul class="list-disc list-inside space-y-0.5 text-rose-700 text-xs">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         <!-- Slides Wrapper -->
         <div class="relative min-h-[520px] flex items-center">

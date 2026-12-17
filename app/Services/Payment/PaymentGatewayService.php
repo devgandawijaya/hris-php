@@ -74,10 +74,15 @@ class PaymentGatewayService
             return null;
         }
 
-        // Verify SHA512 signature if server key is configured
-        if ($serverKey && $signatureKey) {
+        // Verify mandatory SHA512 signature whenever server key is configured
+        if ($serverKey) {
+            if (empty($signatureKey)) {
+                Log::warning("Midtrans Webhook Missing Signature for Order {$orderId}");
+                return null;
+            }
+
             $expectedSignature = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
-            if ($signatureKey !== $expectedSignature) {
+            if (!hash_equals($expectedSignature, (string) $signatureKey)) {
                 Log::warning("Midtrans Webhook Invalid Signature for Order {$orderId}");
                 return null;
             }
