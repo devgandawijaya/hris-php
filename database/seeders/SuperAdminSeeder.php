@@ -12,7 +12,7 @@ class SuperAdminSeeder extends Seeder
     public function run(): void
     {
         $superAdmin = User::firstOrCreate(
-            ['email' => 'superadmin@rihris.id'],
+            ['email' => 'superadmin@giggs.id'],
             [
                 'name' => 'Super Administrator',
                 'password' => Hash::make('Password123#'),

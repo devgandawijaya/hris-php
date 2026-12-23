@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Log;
 class CronAutomationService
 {
     public function __construct(
-        protected AppNotificationService $notificationService
+        protected AppNotificationService $notificationService,
+        protected \App\Tenancy\TenantManager $tenantManager
     ) {}
 
     /**
@@ -49,6 +50,7 @@ class CronAutomationService
         }
 
         $log = CronExecutionLog::create([
+            'tenant_id' => $this->tenantManager->getActiveTenantId(),
             'command_name' => 'hris:check-contract-expirations',
             'status' => 'success',
             'items_processed' => $processed,
@@ -93,6 +95,7 @@ class CronAutomationService
         }
 
         $log = CronExecutionLog::create([
+            'tenant_id' => $this->tenantManager->getActiveTenantId(),
             'command_name' => 'hris:expire-warning-letters',
             'status' => 'success',
             'items_processed' => $count,
@@ -139,6 +142,7 @@ class CronAutomationService
         }
 
         $log = CronExecutionLog::create([
+            'tenant_id' => $this->tenantManager->getActiveTenantId(),
             'command_name' => 'hris:check-probation-expirations',
             'status' => 'success',
             'items_processed' => $processed,
@@ -183,6 +187,7 @@ class CronAutomationService
         }
 
         $log = CronExecutionLog::create([
+            'tenant_id' => $this->tenantManager->getActiveTenantId(),
             'command_name' => 'hris:process-loan-installments',
             'status' => 'success',
             'items_processed' => $count,

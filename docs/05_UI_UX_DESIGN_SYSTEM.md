@@ -1,5 +1,5 @@
 # UI/UX DESIGN SYSTEM GUIDE
-## RiHRIS — Design Tokens, Component Standards & Layout Specifications
+## Giggs — Design Tokens, Component Standards & Layout Specifications
 
 **Primary Color:** Red (`#DC2626` / Tailwind `red-600`)  
 **Secondary Color:** Dark Red (`#991B1B` / Tailwind `red-800`)  

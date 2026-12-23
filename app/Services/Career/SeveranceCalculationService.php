@@ -182,6 +182,10 @@ class SeveranceCalculationService
                 throw new \InvalidArgumentException('Kompensasi pesangon ini sudah ditandai lunas sebelumnya.');
             }
 
+            if (in_array($locked->status, ['rejected', 'cancelled'], true)) {
+                throw new \InvalidArgumentException('Kompensasi pesangon yang ditolak/dibatalkan tidak dapat dibayarkan.');
+            }
+
             $locked->update([
                 'status' => 'paid',
                 'paid_at' => now(),

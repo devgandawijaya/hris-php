@@ -14,23 +14,23 @@ class OpenApiService
         return [
             'openapi' => '3.1.0',
             'info' => [
-                'title' => 'RiHRIS Enterprise Open API',
+                'title' => 'Giggs Enterprise Open API',
                 'version' => '1.0.0',
-                'description' => 'OpenAPI Specification resmi platform RiHRIS Enterprise untuk integrasi dua arah antara sistem pihak ketiga (ERP SAP/Odoo, Mesin Fingerprint Biometrik, Core HR, Portals) dengan sistem internal RiHRIS.',
+                'description' => 'OpenAPI Specification resmi platform Giggs Enterprise untuk integrasi dua arah antara sistem pihak ketiga (ERP SAP/Odoo, Mesin Fingerprint Biometrik, Core HR, Portals) dengan sistem internal Giggs.',
                 'contact' => [
-                    'name' => 'RiHRIS Developer Relations & API Integration Support',
-                    'email' => 'hallo@phoebehub.com',
+                    'name' => 'Giggs Developer Relations & API Integration Support',
+                    'email' => 'hallo@giggs.id',
                     'url' => 'https://wa.me/6282218866002',
                 ],
                 'license' => [
                     'name' => 'Proprietary Enterprise License',
-                    'url' => 'https://rihris.id/terms',
+                    'url' => 'https://giggs.id/terms',
                 ],
             ],
             'servers' => [
                 [
                     'url' => $baseUrl,
-                    'description' => 'RiHRIS API v1 Production / Sandbox Tenant Gateway',
+                    'description' => 'Giggs API v1 Production / Sandbox Tenant Gateway',
                 ],
             ],
             'tags' => [
@@ -514,7 +514,7 @@ class OpenApiService
                         'type' => 'apiKey',
                         'in' => 'header',
                         'name' => 'X-API-KEY',
-                        'description' => 'Token API rahasia yang digenerate dari menu Integrasi Enterprise (Contoh format: ri_live_xxxxxxxxxxxxxxxxxxxx).',
+                        'description' => 'Token API rahasia yang digenerate dari menu Integrasi Enterprise (Contoh format: giggs_live_xxxxxxxxxxxxxxxxxxxx).',
                     ],
                     'BearerAuth' => [
                         'type' => 'http',

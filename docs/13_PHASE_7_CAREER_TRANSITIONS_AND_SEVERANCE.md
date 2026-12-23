@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 7: CAREER TRANSITIONS, TERMINATIONS & NOTIFICATIONS
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Modul:** Pergerakan Karir (Mutasi, Promosi, Demosi), Kompensasi PHK & Pesangon (PP No. 35/2021 & UU Cipta Kerja), serta In-App Notification Center  
 **Status Implementasi:** Production Ready (Completed)
 
@@ -8,7 +8,7 @@
 
 ## 1. DESKRIPSI & LANDASAN HUKUM KETENAGAKERJAAN INDONESIA
 
-Fase 7 memperkuat platform **RiHRIS** pada aspek siklus hidup karir karyawan (*employee career lifecycle*), mitigasi risiko hukum saat pemutusan hubungan kerja (PHK), serta pusat notifikasi sistem terpadu:
+Fase 7 memperkuat platform **Giggs** pada aspek siklus hidup karir karyawan (*employee career lifecycle*), mitigasi risiko hukum saat pemutusan hubungan kerja (PHK), serta pusat notifikasi sistem terpadu:
 
 1. **Pergerakan Karir (Mutasi, Promosi, Demosi & Penyesuaian Upah)**:
    - Pencatatan Surat Keputusan (SK) resmi pergerakan jabatan.

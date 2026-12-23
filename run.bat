@@ -1,10 +1,10 @@
 @echo off
 setlocal enabledelayedexpansion
 
-title RiHRIS - All-in-One Docker Runner
+title Giggs - All-in-One Docker Runner
 
 echo ================================================================
-echo               RiHRIS - SaaS HR Platform Runner
+echo               Giggs - SaaS HR Platform Runner
 echo ================================================================
 echo.
 
@@ -58,7 +58,7 @@ echo.
 echo Menunggu PostgreSQL siap...
 set /a attempt=1
 :wait_postgres
-%COMPOSE% exec -T postgres pg_isready -U rihris_user -d rihris_db >nul 2>&1
+%COMPOSE% exec -T postgres pg_isready -U giggs_user -d giggs_db >nul 2>&1
 if %ERRORLEVEL% NEQ 0 (
     if !attempt! LEQ 15 (
         timeout /t 2 /nobreak >nul
@@ -117,7 +117,7 @@ echo Membersihkan cache Laravel...
 
 echo.
 echo ================================================================
-echo         APLIKASI RIHRIS BERHASIL DIJALANKAN DENGAN SUKSES!
+echo         APLIKASI GIGGS BERHASIL DIJALANKAN DENGAN SUKSES!
 echo ================================================================
 echo.
 echo URL Akses Web:
@@ -125,7 +125,7 @@ echo - Landing Page : http://localhost:8080
 echo - Login Portal : http://localhost:8080/login
 echo.
 echo Kredensial Login Demo:
-echo - Super Admin : superadmin@rihris.id   / Password123#
+echo - Super Admin : superadmin@giggs.id   / Password123#
 echo - Owner       : owner@solusidigital.id / Password123#
 echo - HR Manager  : hr@solusidigital.id    / Password123#
 echo - Employee    : budi@solusidigital.id  / Password123#

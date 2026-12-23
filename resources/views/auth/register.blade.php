@@ -93,14 +93,14 @@
         <label class="flex items-start gap-2.5 cursor-pointer">
             <input type="checkbox" name="terms" value="1" required class="w-4 h-4 mt-0.5 rounded border-slate-300 text-[#DC2626] focus:ring-red-500">
             <span class="text-xs text-slate-600 leading-normal">
-                Saya menyetujui <a href="#" class="text-[#DC2626] underline">Syarat & Ketentuan</a> serta Kebijakan Kepatuhan Ketenagakerjaan RiHRIS.
+                Saya menyetujui <a href="{{ route('landing') }}#faq" class="text-[#DC2626] underline">Syarat & Ketentuan</a> serta Kebijakan Kepatuhan Ketenagakerjaan Giggs.
             </span>
         </label>
     </div>
 
     <button type="submit" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-[#DC2626] hover:bg-[#991B1B] shadow-sm shadow-red-600/30 transition flex items-center justify-center gap-2">
         <i data-lucide="user-plus" class="w-4 h-4"></i>
-        Mulai Ruang Kerja RiHRIS
+        Mulai Ruang Kerja Giggs
     </button>
 </form>
 

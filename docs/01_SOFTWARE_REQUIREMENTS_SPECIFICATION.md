@@ -1,5 +1,5 @@
 # SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
-## RiHRIS — Human Resource Information System (Multi-Company SaaS Indonesia)
+## Giggs — Human Resource Information System (Multi-Company SaaS Indonesia)
 
 **Document Version:** 1.0.0  
 **Status:** Approved / Architecture Baseline  
@@ -13,7 +13,7 @@
 ### 1.1 Latar Belakang
 Pengelolaan Sumber Daya Manusia (SDM) di Indonesia memiliki kompleksitas regulasi yang tinggi, meliputi perhitungan Pajak Penghasilan (PPh 21) dengan mekanisme Tarif Efektif Rata-Rata (TER), iuran Badan Penyelenggara Jaminan Sosial (BPJS Ketenagakerjaan dan BPJS Kesehatan), Tunjangan Hari Raya (THR) Keagamaan, regulasi Perjanjian Kerja Waktu Tertentu (PKWT) dan Tidak Tertentu (PKWTT), uang kompensasi PKWT sesuai PP 35/2021, hingga pesangon Pemutusan Hubungan Kerja (PHK).
 
-**RiHRIS** adalah platform Software-as-a-Service (SaaS) Multi-Tenant yang dirancang secara khusus untuk memenuhi seluruh regulasi ketenagakerjaan dan perpajakan Indonesia, dengan arsitektur modular monolith yang tangguh, aman, scalable, dan modern.
+**Giggs** adalah platform Software-as-a-Service (SaaS) Multi-Tenant yang dirancang secara khusus untuk memenuhi seluruh regulasi ketenagakerjaan dan perpajakan Indonesia, dengan arsitektur modular monolith yang tangguh, aman, scalable, dan modern.
 
 ### 1.2 Tujuan Utama
 1. **Multi-Tenancy Sejati**: Mengakomodasi ribuan entitas perusahaan independen dalam satu platform terpadu dengan isolasi data tingkat tinggi (`tenant_id`).
@@ -199,5 +199,5 @@ Sistem mengimplementasikan skema perhitungan pajak PPh 21 terbaru:
    - Seluruh form dilengkapi feedback validasi real-time, alert konfirmasi aksi destruktif, empty states, dan loading skeletons.
 
 ---
-*Dokumen ini merupakan acuan mutlak bagi seluruh implementasi kode program RiHRIS.*
+*Dokumen ini merupakan acuan mutlak bagi seluruh implementasi kode program Giggs.*
 

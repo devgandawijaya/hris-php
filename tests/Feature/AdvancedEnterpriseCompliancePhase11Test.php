@@ -394,7 +394,7 @@ class AdvancedEnterpriseCompliancePhase11Test extends TestCase
         $freshClearance = $clearance->fresh();
         $this->assertEquals('completed', $freshClearance->overall_status);
         $this->assertNotNull($freshClearance->completed_at);
-        $this->assertEquals('inactive', $this->employeeBudi->fresh()->status);
+        $this->assertEquals('resigned', $this->employeeBudi->fresh()->status);
     }
 
     /**

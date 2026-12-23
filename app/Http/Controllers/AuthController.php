@@ -6,7 +6,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use App\Models\Employee;
 use App\Models\User;
 use App\Models\Tenant;
 use App\Models\Company;
@@ -38,23 +40,50 @@ class AuthController extends Controller
             $request->session()->regenerate();
             $user = Auth::user();
 
+            if ($user->is_active === false) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return back()->withErrors([
+                    'email' => 'Akun Anda telah dinonaktifkan. Silakan hubungi tim HR atau administrator perusahaan.',
+                ])->onlyInput('email');
+            }
+
             if ($user->is_super_admin) {
                 return redirect()->intended(route('super.admin.dashboard'));
             }
 
             // Set active tenant session
-            if ($user->active_tenant_id) {
-                $request->session()->put('active_tenant_id', $user->active_tenant_id);
+            $activeTenantId = $user->active_tenant_id;
+            if ($activeTenantId) {
+                $request->session()->put('active_tenant_id', $activeTenantId);
             } else {
                 $firstTenant = $user->tenants()->first();
                 if ($firstTenant) {
-                    $user->update(['active_tenant_id' => $firstTenant->id]);
-                    $request->session()->put('active_tenant_id', $firstTenant->id);
+                    $activeTenantId = $firstTenant->id;
+                    $user->update(['active_tenant_id' => $activeTenantId]);
+                    $request->session()->put('active_tenant_id', $activeTenantId);
+                }
+            }
+
+            // Block login for non-management employees whose employment is terminated/resigned
+            if ($activeTenantId && !$user->hasManagementAccess($activeTenantId)) {
+                $emp = Employee::withoutGlobalScopes()
+                    ->where('tenant_id', $activeTenantId)
+                    ->where('user_id', $user->id)
+                    ->first();
+                if ($emp && in_array($emp->status, ['terminated', 'resigned'], true)) {
+                    Auth::logout();
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+                    return back()->withErrors([
+                        'email' => 'Akses portal ESS Anda telah ditutup karena status kepegawaian sudah berakhir.',
+                    ])->onlyInput('email');
                 }
             }
 
             // Direct regular employees without management role to Employee Self-Service
-            if ($user->hasRole('employee') && !$user->hasRole(['company-owner', 'company-admin', 'hr-manager', 'payroll-staff'])) {
+            if (!$user->hasManagementAccess($activeTenantId)) {
                 return redirect()->intended(route('ess.dashboard'));
             }
 
@@ -180,7 +209,82 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->put('active_tenant_id', $user->active_tenant_id);
 
-        return redirect()->route('company.dashboard')->with('success', 'Selamat datang di RiHRIS! Akun dan ruang kerja perusahaan Anda berhasil dibuat.');
+        return redirect()->route('company.dashboard')->with('success', 'Selamat datang di Giggs! Akun dan ruang kerja perusahaan Anda berhasil dibuat.');
+    }
+
+    public function showForgotPassword(): View
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function sendResetLink(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => 'required|email',
+        ]);
+
+        $user = User::where('email', $validated['email'])->first();
+        if ($user && $user->is_active !== false) {
+            $token = Str::random(64);
+            DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $user->email],
+                [
+                    'token' => Hash::make($token),
+                    'created_at' => now(),
+                ]
+            );
+
+            $resetUrl = route('password.reset', ['token' => $token, 'email' => $user->email]);
+            try {
+                Mail::raw(
+                    "Halo {$user->name},\n\nKlik tautan berikut untuk mengatur ulang kata sandi akun Giggs Anda:\n{$resetUrl}\n\nTautan ini berlaku selama 60 menit.",
+                    function ($message) use ($user) {
+                        $message->to($user->email)->subject('Atur Ulang Kata Sandi - ' . config('app.name', 'Giggs'));
+                    }
+                );
+            } catch (\Throwable $e) {
+                // Mailer failure should not leak user existence
+            }
+        }
+
+        return back()->with('success', 'Jika email terdaftar di sistem kami, tautan reset kata sandi telah dikirimkan.');
+    }
+
+    public function showResetPassword(Request $request, string $token): View
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => (string) $request->query('email', ''),
+        ]);
+    }
+
+    public function resetPassword(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'token' => 'required|string',
+            'email' => 'required|email',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        $record = DB::table('password_reset_tokens')->where('email', $validated['email'])->first();
+        if (
+            !$record
+            || !Hash::check($validated['token'], $record->token)
+            || now()->diffInMinutes(\Illuminate\Support\Carbon::parse($record->created_at)) > 60
+        ) {
+            return back()->withInput(['email' => $validated['email']])
+                ->withErrors(['email' => 'Tautan reset kata sandi tidak valid atau telah kedaluwarsa.']);
+        }
+
+        $user = User::where('email', $validated['email'])->first();
+        if (!$user) {
+            return back()->withErrors(['email' => 'Akun tidak ditemukan.']);
+        }
+
+        $user->update(['password' => Hash::make($validated['password'])]);
+        DB::table('password_reset_tokens')->where('email', $validated['email'])->delete();
+
+        return redirect()->route('login')->with('success', 'Kata sandi Anda berhasil diperbarui. Silakan masuk menggunakan kata sandi baru.');
     }
 
     public function logout(Request $request): RedirectResponse

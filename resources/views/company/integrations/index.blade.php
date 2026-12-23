@@ -375,7 +375,7 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">URL Target Webhook <span class="text-red-500">*</span></label>
-                    <input type="url" name="target_url" required placeholder="https://api.perusahaan.com/webhooks/rihris" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 font-mono text-slate-800">
+                    <input type="url" name="target_url" required placeholder="https://api.perusahaan.com/webhooks/giggs" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 font-mono text-slate-800">
                 </div>
 
                 <div class="space-y-1.5">

@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 14: KESELAMATAN & KESEHATAN KERJA (K3 SMK3 & KLAIM JKK BPJS), PAJAK NATURA & KENIKMATAN (PMK 66/2023), SURAT PERINTAH LEMBUR (SPL PP 35/2021 LIMIT VALIDATOR), PERATURAN PERUSAHAAN (PP/PKB) REGISTER, DAN FORUM LKS BIPARTIT (PERMENAKER 32/2008)
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Modul:**  
 1. Sistem Manajemen Keselamatan dan Kesehatan Kerja (SMK3 UU No. 1/1970 & PP No. 50/2012) & Klaim JKK BPJS Ketenagakerjaan (Tahap I & Tahap II)  
 2. Pajak Imbalan Natura dan/atau Kenikmatan (PMK No. 66 Tahun 2023 & UU HPP No. 7/2021)  

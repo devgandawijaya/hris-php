@@ -87,6 +87,10 @@ class ContractService
      */
     public function renewContract(EmploymentContract $currentContract, array $newContractData, ?UploadedFile $document = null): EmploymentContract
     {
+        if (in_array($currentContract->status, ['renewed', 'terminated'], true)) {
+            throw new \InvalidArgumentException('Kontrak ini sudah diperpanjang atau diakhiri sebelumnya.');
+        }
+
         return DB::transaction(function () use ($currentContract, $newContractData, $document) {
             // 1. Mark current contract as renewed
             $currentContract->update(['status' => 'renewed']);
@@ -95,7 +99,18 @@ class ContractService
             $employee = $currentContract->employee;
             $newContractData['renewal_count'] = $currentContract->renewal_count + 1;
 
-            return $this->createContract($employee, $newContractData, $document);
+            $newContract = $this->createContract($employee, $newContractData, $document);
+
+            // 3. Sync updated contract details back to Employee master record
+            if ($employee) {
+                $employee->update([
+                    'employment_status' => $newContract->type,
+                    'basic_salary' => $newContract->monthly_wage,
+                    'end_date' => $newContract->end_date,
+                ]);
+            }
+
+            return $newContract;
         });
     }
 
@@ -104,6 +119,10 @@ class ContractService
      */
     public function markCompensationPaid(EmploymentContract $contract): void
     {
+        if ($contract->type !== 'pkwt' || $contract->compensation_paid) {
+            return;
+        }
+
         $contract->update(['compensation_paid' => true]);
     }
 }

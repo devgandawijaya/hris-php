@@ -1,5 +1,5 @@
 # DATABASE ERD & DATA DICTIONARY
-## RiHRIS — PostgreSQL Schema Specification
+## Giggs — PostgreSQL Schema Specification
 
 **Database Engine:** PostgreSQL 16+  
 **Standard Primary Key:** `bigserial` / `uuid`  

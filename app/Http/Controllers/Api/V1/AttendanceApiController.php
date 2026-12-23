@@ -66,13 +66,43 @@ class AttendanceApiController extends Controller
 
         if ($validated['type'] === 'clock_in') {
             $record->clock_in = $time;
-            $record->status = 'present';
+            $lateTolerance = (int) (optional($employee->company?->settings)->late_tolerance_minutes ?? config('compliance.late_tolerance_minutes', 15));
+            $cutoffSec = strtotime('08:30:00') + ($lateTolerance * 60);
+            $inSec = strtotime($time);
+            if ($inSec > $cutoffSec) {
+                $record->status = 'late';
+                $record->late_minutes = (int) round(($inSec - strtotime('08:30:00')) / 60);
+            } else {
+                $record->status = 'present';
+                $record->late_minutes = 0;
+            }
         } else {
             $record->clock_out = $time;
+            if (!$record->status) {
+                $record->status = 'present';
+            }
+            if ($record->clock_in) {
+                $startSec = strtotime($record->clock_in);
+                $endSec = strtotime($time);
+                if ($endSec < $startSec) {
+                    $endSec += 86400;
+                }
+                $record->work_hours = round(($endSec - $startSec) / 3600, 2);
+            }
         }
 
         $record->notes = 'Synced from Biometric Machine ID: ' . ($validated['device_id'] ?? 'GATE-01');
         $record->save();
+
+        try {
+            app(\App\Services\Integration\WebhookService::class)->dispatch($tenant->id, 'attendance.recorded', [
+                'employee_number' => $employee->employee_number,
+                'date' => $date,
+                'type' => $validated['type'],
+                'time' => $time,
+            ]);
+        } catch (\Throwable $e) {
+        }
 
         return response()->json([
             'success' => true,
@@ -125,9 +155,29 @@ class AttendanceApiController extends Controller
 
             if ($item['type'] === 'clock_in') {
                 $record->clock_in = $time;
-                $record->status = 'present';
+                $lateTolerance = (int) (optional($employee->company?->settings)->late_tolerance_minutes ?? config('compliance.late_tolerance_minutes', 15));
+                $cutoffSec = strtotime('08:30:00') + ($lateTolerance * 60);
+                $inSec = strtotime($time);
+                if ($inSec > $cutoffSec) {
+                    $record->status = 'late';
+                    $record->late_minutes = (int) round(($inSec - strtotime('08:30:00')) / 60);
+                } else {
+                    $record->status = 'present';
+                    $record->late_minutes = 0;
+                }
             } else {
                 $record->clock_out = $time;
+                if (!$record->status) {
+                    $record->status = 'present';
+                }
+                if ($record->clock_in) {
+                    $startSec = strtotime($record->clock_in);
+                    $endSec = strtotime($time);
+                    if ($endSec < $startSec) {
+                        $endSec += 86400;
+                    }
+                    $record->work_hours = round(($endSec - $startSec) / 3600, 2);
+                }
             }
 
             $specificDevice = $item['device_id'] ?? $deviceId;

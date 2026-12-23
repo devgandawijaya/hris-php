@@ -75,14 +75,14 @@ class AuthenticationAndRegistrationTest extends TestCase
     {
         $superAdmin = User::create([
             'name' => 'Super Administrator',
-            'email' => 'superadmin@rihris.id',
+            'email' => 'superadmin@giggs.id',
             'password' => bcrypt('password'),
         ]);
         $superAdmin->forceFill(['is_super_admin' => true])->save();
 
         $response = $this->actingAs($superAdmin)->get('/super-admin/dashboard');
         $response->assertStatus(200);
-        $response->assertSee('Ringkasan Platform SaaS RiHRIS');
+        $response->assertSee('Ringkasan Platform SaaS Giggs');
     }
 
     public function test_tenant_user_can_access_company_dashboard(): void

@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 9: MATRIKS KOMPETENSI, RENCANA SUKSESI & AUTOMASI CRON
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Modul:** Kamus Kompetensi, Standar Jabatan, Analisis Kesenjangan (Skill Gap Analysis), Rencana Suksesi Kepemimpinan (Succession Planning & Talent Bench), dan Background Cron Workers Kepatuhan Ketenagakerjaan  
 **Status Implementasi:** Production Ready (Completed)
 
@@ -8,7 +8,7 @@
 
 ## 1. DESKRIPSI & LANDASAN MODUL
 
-Fase 9 melengkapi platform **RiHRIS** dengan pilar manajemen pengembangan talenta strategis (*strategic talent development*) dan automasi tugas berkala (*background worker automation*) sebagaimana diamanatkan pada Section 10.N, 11 (Kepatuhan Regulasi RI), 13 (Notification Center), dan 16 (Scheduler Docker Service):
+Fase 9 melengkapi platform **Giggs** dengan pilar manajemen pengembangan talenta strategis (*strategic talent development*) dan automasi tugas berkala (*background worker automation*) sebagaimana diamanatkan pada Section 10.N, 11 (Kepatuhan Regulasi RI), 13 (Notification Center), dan 16 (Scheduler Docker Service):
 
 1. **Kamus Kompetensi & Standar Jabatan (Competency Dictionary & Position Standards)**:
    - Standarisasi kamus keahlian teknis (*hard skills*), keahlian inti/perilaku (*soft skills*), kepemimpinan (*leadership*), dan kepatuhan hukum (*compliance*).

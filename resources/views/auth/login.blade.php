@@ -4,12 +4,13 @@
 
 @section('content')
 @php
-    $demoParam = request('demo');
+    $isLocalDemo = app()->environment('local', 'testing');
+    $demoParam = $isLocalDemo ? request('demo') : null;
     $defaultEmail = old('email');
     $defaultPassword = '';
 
     if ($demoParam === 'superadmin') {
-        $defaultEmail = 'superadmin@rihris.id';
+        $defaultEmail = 'superadmin@giggs.id';
         $defaultPassword = 'Password123#';
     } elseif ($demoParam === 'owner') {
         $defaultEmail = 'owner@solusidigital.id';
@@ -25,10 +26,11 @@
 
 <div class="mb-5">
     <h2 class="text-xl font-bold text-slate-900 tracking-tight">Masuk ke Ruang Kerja</h2>
-    <p class="text-xs text-slate-500 mt-1">Gunakan kredensial perusahaan atau pilih akun demo instan di bawah.</p>
+    <p class="text-xs text-slate-500 mt-1">Gunakan kredensial perusahaan Anda untuk masuk ke platform.</p>
 </div>
 
-<!-- 1-Click Demo Accounts Quick-Fill -->
+@if($isLocalDemo)
+<!-- 1-Click Demo Accounts Quick-Fill (Local / Testing only) -->
 <div class="mb-5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
     <div class="flex items-center justify-between mb-2.5">
         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
@@ -38,12 +40,12 @@
         <span class="text-[10px] text-slate-400">Klik untuk autofill</span>
     </div>
     <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="setDemo('superadmin@rihris.id', 'Password123#', 'Super Admin')"
+        <button type="button" onclick="setDemo('superadmin@giggs.id', 'Password123#', 'Super Admin')"
                 class="p-2 rounded-lg border border-slate-200 bg-white hover:border-red-400 hover:bg-red-50 text-left transition group shadow-xs">
             <div class="font-bold text-xs text-slate-800 group-hover:text-red-700 flex items-center gap-1">
                 <span>👑</span> Super Admin
             </div>
-            <div class="text-[10px] text-slate-400 truncate mt-0.5">superadmin@rihris.id</div>
+            <div class="text-[10px] text-slate-400 truncate mt-0.5">superadmin@giggs.id</div>
         </button>
         <button type="button" onclick="setDemo('owner@solusidigital.id', 'Password123#', 'Company Owner')"
                 class="p-2 rounded-lg border border-slate-200 bg-white hover:border-red-400 hover:bg-red-50 text-left transition group shadow-xs">
@@ -72,6 +74,14 @@
         <span id="demo-badge-text">Kredensial {{ $demoParam ?: 'demo' }} terpasang! Klik "Masuk ke Sistem".</span>
     </div>
 </div>
+@endif
+
+@if(session('success'))
+    <div class="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
+        <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+        <span>{{ session('success') }}</span>
+    </div>
+@endif
 
 @if(session('error'))
     <div class="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
@@ -109,7 +119,7 @@
     <div>
         <div class="flex items-center justify-between mb-1">
             <label for="password" class="block text-xs font-semibold text-slate-700">Kata Sandi</label>
-            <a href="#" class="text-xs font-medium text-[#DC2626] hover:underline">Lupa sandi?</a>
+            <a href="{{ route('password.request') }}" class="text-xs font-medium text-[#DC2626] hover:underline">Lupa sandi?</a>
         </div>
         <div class="relative">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -141,11 +151,13 @@
     </p>
 </div>
 
-<!-- Password reminder box -->
+@if($isLocalDemo)
+<!-- Password reminder box (Local / Testing only) -->
 <div class="mt-5 p-3 rounded-lg bg-amber-50/70 border border-amber-200/80 text-[11px] text-amber-900 flex items-center gap-2">
     <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
     <span>Password default seluruh akun demo: <strong class="font-mono text-amber-950">Password123#</strong></span>
 </div>
+@endif
 
 <script>
 function setDemo(email, pass, label) {

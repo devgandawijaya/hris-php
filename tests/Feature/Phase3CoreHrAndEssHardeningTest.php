@@ -101,7 +101,7 @@ class Phase3CoreHrAndEssHardeningTest extends TestCase
         $this->assertEquals($record->clock_in, $record->fresh()->clock_in);
 
         // 4. Expired QR token rejected
-        $expiredQr = 'RIHRIS-KIOSK:' . $this->branch->id . ':' . $kiosk->secret_token . ':' . (time() - 600);
+        $expiredQr = 'GIGGS-KIOSK:' . $this->branch->id . ':' . $kiosk->secret_token . ':' . (time() - 600);
         $expired = $qr->recordQrAttendance($this->employee, $expiredQr, -6.2088100, 106.8456100);
         $this->assertFalse($expired['success']);
 

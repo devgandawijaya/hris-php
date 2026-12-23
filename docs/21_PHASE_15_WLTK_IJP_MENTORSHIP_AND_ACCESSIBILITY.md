@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 15: TALENT RETENTION, INTERNAL JOB POSTING (IJP), ONBOARDING MENTORSHIP & BUDDY, EXIT ASSET CLEARANCE (BAST & REVOKASI SSO), DAN AUDIT STATUTORI KETENAGAKERJAAN (WLTK UU NO. 7/1981 & KUOTA DISABILITAS UU NO. 8/2016)
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Platform Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Platform Indonesia  
 **Modul:**  
 1. Wajib Lapor Ketenagakerjaan Perusahaan (WLTK / WLKP UU No. 7/1981 jo. Permenaker No. 18/2017) & Generator Berkas Ekspor Daring Kemnaker  
 2. Internal Job Posting (IJP) & Talent Mobility Marketplace (Gating Tenure, Performa & Persetujuan Pelepasan Manajer)  
@@ -203,4 +203,4 @@ File test: [`tests/Feature/AdvancedEnterpriseCompliancePhase15Test.php`](file://
 
 ## 6. KESIMPULAN
 
-Implementasi Phase 15 melengkapi RiHRIS sebagai platform Human Resource Information System enterprise Indonesia yang tidak hanya memenuhi kepatuhan regulasi ketenagakerjaan secara rigid (UU No. 7/1981 dan UU No. 8/2016), tetapi juga menyediakan kapabilitas retensi dan keamanan talenta modern (Internal Mobility Marketplace, Onboarding Buddy Mentorship, dan Automated IT Offboarding Asset BAST). Seluruh modul telah diuji, terhubung dengan struktur multi-tenant, dan siap digunakan pada lingkungan produksi.
+Implementasi Phase 15 melengkapi Giggs sebagai platform Human Resource Information System enterprise Indonesia yang tidak hanya memenuhi kepatuhan regulasi ketenagakerjaan secara rigid (UU No. 7/1981 dan UU No. 8/2016), tetapi juga menyediakan kapabilitas retensi dan keamanan talenta modern (Internal Mobility Marketplace, Onboarding Buddy Mentorship, dan Automated IT Offboarding Asset BAST). Seluruh modul telah diuji, terhubung dengan struktur multi-tenant, dan siap digunakan pada lingkungan produksi.

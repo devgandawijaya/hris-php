@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 3: PAYROLL, TAX & COMPLIANCE
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Versi Regulasi:** UU Cipta Kerja No. 6/2023, PP No. 35/2021, PP No. 58/2023, PMK No. 168/2023, Permenaker No. 6/2016  
 **Status Implementasi:** Production Ready (Completed)
 
@@ -8,7 +8,7 @@
 
 ## 1. LANDASAN HUKUM & REGULASI KETENAGAKERJAAN RI
 
-RiHRIS mengintegrasikan aturan formal ketenagakerjaan dan perpajakan Republik Indonesia secara bawaan (*statutory by design*):
+Giggs mengintegrasikan aturan formal ketenagakerjaan dan perpajakan Republik Indonesia secara bawaan (*statutory by design*):
 
 | Komponen Kepatuhan | Dasar Hukum RI | Formula / Ketentuan Utama |
 |---|---|---|

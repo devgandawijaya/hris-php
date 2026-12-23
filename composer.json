@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "rihris/rihris-saas",
+    "name": "giggs/giggs-saas",
     "type": "project",
-    "description": "RiHRIS - Indonesian SaaS Multi-Company Human Resource Information System",
+    "description": "Giggs - Indonesian SaaS Multi-Company Human Resource Information System",
     "keywords": ["hris", "saas", "laravel", "indonesia", "payroll", "bpjs", "pph21", "multi-tenant"],
     "license": "proprietary",
     "require": {

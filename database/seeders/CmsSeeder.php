@@ -14,7 +14,7 @@ class CmsSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Hero Sliders (4 Core Pillars of RiHRIS)
+        // 1. Hero Sliders (4 Core Pillars of Giggs)
         $sliders = [
             [
                 'title' => 'Platform HRIS SaaS Terlengkap & Patuh Regulasi Indonesia',
@@ -233,7 +233,7 @@ class CmsSeeder extends Seeder
                 'author_title' => 'Chief Human Resources Officer',
                 'company_name' => 'PT Nusantara Sentra Abadi (Holding 5 Entitas)',
                 'company_logo_url' => '',
-                'quote' => 'RiHRIS memudahkan kami mengelola 1.200 karyawan di 5 anak perusahaan dalam satu dashboard. Perhitungan PPh 21 TER 2024 dan potongan 5 program BPJS-nya akurat 100% tanpa selisih sepeser pun!',
+                'quote' => 'Giggs memudahkan kami mengelola 1.200 karyawan di 5 anak perusahaan dalam satu dashboard. Perhitungan PPh 21 TER 2024 dan potongan 5 program BPJS-nya akurat 100% tanpa selisih sepeser pun!',
                 'rating' => 5,
                 'order_index' => 1,
                 'is_active' => true,
@@ -267,26 +267,26 @@ class CmsSeeder extends Seeder
         // 5. FAQs
         $faqs = [
             [
-                'question' => 'Apakah RiHRIS sudah mengadopsi tarif efektif PPh 21 TER terbaru sesuai PMK 168/2023?',
-                'answer' => 'Ya, RiHRIS sudah mengimplementasikan penuh PP No. 58 Tahun 2023 dan PMK No. 168 Tahun 2023 untuk Kategori TER A, B, dan C berdasarkan status PTKP. Sistem juga otomatis melakukan rekonsiliasi masa pajak terakhir (Desember) menggunakan tarif Pasal 17 UU HPP serta memfasilitasi ekspor formulir 1721-A1 dan skema e-Bupot.',
+                'question' => 'Apakah Giggs sudah mengadopsi tarif efektif PPh 21 TER terbaru sesuai PMK 168/2023?',
+                'answer' => 'Ya, Giggs sudah mengimplementasikan penuh PP No. 58 Tahun 2023 dan PMK No. 168 Tahun 2023 untuk Kategori TER A, B, dan C berdasarkan status PTKP. Sistem juga otomatis melakukan rekonsiliasi masa pajak terakhir (Desember) menggunakan tarif Pasal 17 UU HPP serta memfasilitasi ekspor formulir 1721-A1 dan skema e-Bupot.',
                 'order_index' => 1,
                 'is_active' => true,
             ],
             [
                 'question' => 'Bagaimana sistem mengisolasi data antar anak perusahaan (Multi-Tenant)?',
-                'answer' => 'RiHRIS menggunakan arsitektur Multi-Tenant dengan Global Query Scope di level framework Eloquent ORM. Setiap query database secara otomatis dibatasi oleh tenant_id aktif pengguna. Manajemen grup holding dapat memonitor seluruh anak perusahaan, sementara admin cabang hanya dapat mengakses perusahaannya sendiri.',
+                'answer' => 'Giggs menggunakan arsitektur Multi-Tenant dengan Global Query Scope di level framework Eloquent ORM. Setiap query database secara otomatis dibatasi oleh tenant_id aktif pengguna. Manajemen grup holding dapat memonitor seluruh anak perusahaan, sementara admin cabang hanya dapat mengakses perusahaannya sendiri.',
                 'order_index' => 2,
                 'is_active' => true,
             ],
             [
                 'question' => 'Bagaimana kepatuhan kompensasi PKWT dan lembur menurut PP 35/2021?',
-                'answer' => 'RiHRIS secara otomatis menghitung kewajiban uang kompensasi berakhirnya kontrak PKWT berdasarkan formula resmi (Masa Kerja / 12 x 1 Bulan Upah). Selain itu, kalkulator lembur menerapkan ketentuan resmi 1/173 upah sebulan dengan tarif bertingkat 1.5x jam pertama dan 2x jam berikutnya serta tarif lembur hari libur resmi.',
+                'answer' => 'Giggs secara otomatis menghitung kewajiban uang kompensasi berakhirnya kontrak PKWT berdasarkan formula resmi (Masa Kerja / 12 x 1 Bulan Upah). Selain itu, kalkulator lembur menerapkan ketentuan resmi 1/173 upah sebulan dengan tarif bertingkat 1.5x jam pertama dan 2x jam berikutnya serta tarif lembur hari libur resmi.',
                 'order_index' => 3,
                 'is_active' => true,
             ],
             [
-                'question' => 'Bagaimana RiHRIS menjamin kepatuhan Pelindungan Data Pribadi (UU No. 27 Tahun 2022)?',
-                'answer' => 'RiHRIS dirancang siap regulasi PDP: menerapkan prinsip enkripsi data saat diam (at-rest) dan transit (TLS/HTTPS), logging audit akses terhadap data sensitif karyawan (gaji, data medis, nomor KTP/KK), serta modul resmi Subject Access Request (DSAR) agar karyawan dapat meminta hak salinan atau pembaruan datanya.',
+                'question' => 'Bagaimana Giggs menjamin kepatuhan Pelindungan Data Pribadi (UU No. 27 Tahun 2022)?',
+                'answer' => 'Giggs dirancang siap regulasi PDP: menerapkan prinsip enkripsi data saat diam (at-rest) dan transit (TLS/HTTPS), logging audit akses terhadap data sensitif karyawan (gaji, data medis, nomor KTP/KK), serta modul resmi Subject Access Request (DSAR) agar karyawan dapat meminta hak salinan atau pembaruan datanya.',
                 'order_index' => 4,
                 'is_active' => true,
             ],
@@ -298,7 +298,7 @@ class CmsSeeder extends Seeder
             ],
             [
                 'question' => 'Apakah bisa dilakukan integrasi transfer bank payroll secara massal (bulk disbursal)?',
-                'answer' => 'Ya. RiHRIS menghasilkan berkas transfer penggajian siap unggah sesuai format standar bank-bank besar Indonesia seperti Bank Central Asia (BCA Payroll / KlikBCA Bisnis), Bank Mandiri (MCM Mandiri Corporate), Bank Rakyat Indonesia (BRI Cash Management), dan BNI.',
+                'answer' => 'Ya. Giggs menghasilkan berkas transfer penggajian siap unggah sesuai format standar bank-bank besar Indonesia seperti Bank Central Asia (BCA Payroll / KlikBCA Bisnis), Bank Mandiri (MCM Mandiri Corporate), Bank Rakyat Indonesia (BRI Cash Management), dan BNI.',
                 'order_index' => 6,
                 'is_active' => true,
             ],
@@ -310,13 +310,13 @@ class CmsSeeder extends Seeder
 
         // 6. Settings
         $settings = [
-            'site_name' => 'RiHRIS',
+            'site_name' => 'Giggs',
             'site_tagline' => 'Human Resource Information System — Multi Company Platform Patuh Regulasi Indonesia',
-            'contact_email' => 'hallo@phoebehub.com',
+            'contact_email' => 'hallo@giggs.id',
             'contact_phone' => '+62 21 8062 8900',
             'contact_whatsapp' => '082218866002',
             'contact_address' => 'One Pacific Place Suite 1500, SCBD Jl. Jenderal Sudirman Kav. 52-53, Jakarta Selatan 12190',
-            'seo_title' => 'RiHRIS — Software HRIS SaaS Multi-Company Patuh Regulasi Indonesia',
+            'seo_title' => 'Giggs — Software HRIS SaaS Multi-Company Patuh Regulasi Indonesia',
             'seo_description' => 'Aplikasi HRIS SaaS Indonesia: Kelola absensi GPS, cuti, penggajian, PPh 21 TER, BPJS Kesehatan & Ketenagakerjaan dengan akurat.',
         ];
 

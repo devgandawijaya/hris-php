@@ -15,7 +15,7 @@ class WebhookApiController extends Controller
         $events = [
             [
                 'event' => 'employee.created',
-                'description' => 'Dipicu ketika karyawan baru terdaftar di RiHRIS (baik via web UI, import, maupun API).',
+                'description' => 'Dipicu ketika karyawan baru terdaftar di Giggs (baik via web UI, import, maupun API).',
                 'sample_payload' => [
                     'event' => 'employee.created',
                     'timestamp' => '2026-11-14T10:00:00+07:00',
@@ -99,7 +99,7 @@ class WebhookApiController extends Controller
         return response()->json([
             'success' => true,
             'count' => count($events),
-            'signature_header' => 'X-RiHRIS-Signature (HMAC-SHA256 with webhook secret)',
+            'signature_header' => 'X-Giggs-Signature (HMAC-SHA256 with webhook secret)',
             'events' => $events,
         ]);
     }

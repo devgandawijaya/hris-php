@@ -55,7 +55,7 @@ class CompanyManagementController extends Controller
     {
         $tenant = Tenant::findOrFail($id);
         $oldStatus = $tenant->status;
-        $newStatus = $oldStatus === 'active' ? 'suspended' : 'active';
+        $newStatus = in_array($oldStatus, ['active', 'trial'], true) ? 'suspended' : 'active';
 
         DB::transaction(function () use ($tenant, $oldStatus, $newStatus, $request) {
             $tenant->update(['status' => $newStatus]);

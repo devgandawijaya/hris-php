@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 19: ESG KETENAGAKERJAAN & CORPORATE SUSTAINABILITY (POJK NO. 51/2017 & GRI STANDARDS), EMISI KARBON KOMUTER SCOPE 3 (GHG PROTOCOL), SERTA ERGONOMI K3 & INDEKS BEBAN KERJA DIGITAL (PERMENAKER NO. 5/2018)
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Platform Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Platform Indonesia  
 **Modul:**  
 1. Laporan Keberlanjutan Ketenagakerjaan ESG (OJK POJK No. 51/POJK.03/2017 & Standar Global Reporting Initiative / GRI 401, 403, 404, 405)  
 2. Analisis Rasio Upah Setara Gender (Gender Pay Gap Ratio GRI 405-2) & Keterwakilan Kepemimpinan Wanita di Manajemen & Direksi (GRI 405-1)  
@@ -13,7 +13,7 @@
 
 ## 1. DESKRIPSI & LANDASAN HUKUM INDONESIA
 
-Fase 19 memperluas kapabilitas RiHRIS ke ranah tata kelola keberlanjutan korporat (*Corporate Sustainability & ESG*), akuntabilitas iklim (*Climate Decarbonization*), serta kesehatan mental dan fisik pekerja era digital sesuai regulasi OJK dan Kementerian Ketenagakerjaan:
+Fase 19 memperluas kapabilitas Giggs ke ranah tata kelola keberlanjutan korporat (*Corporate Sustainability & ESG*), akuntabilitas iklim (*Climate Decarbonization*), serta kesehatan mental dan fisik pekerja era digital sesuai regulasi OJK dan Kementerian Ketenagakerjaan:
 
 ### 1.1 Laporan Keberlanjutan ESG Ketenagakerjaan (OJK POJK No. 51/POJK.03/2017 & GRI 401/404/405)
 - **Dasar Hukum**:
@@ -148,7 +148,7 @@ Pengujian otomatis komprehensif tertulis pada [`tests/Feature/AdvancedEnterprise
 
 ## 6. STATUS ROADMAP ENTERPRISE PLATFORM (20 FASE)
 
-Dengan diselesaikannya **Phase 19**, platform RiHRIS telah menuntaskan **19 dari 20 Fase** pada *master enterprise blueprint*:
+Dengan diselesaikannya **Phase 19**, platform Giggs telah menuntaskan **19 dari 20 Fase** pada *master enterprise blueprint*:
 - **Phase 1 - 18**: Foundation, Tenancy, Core HR, Payroll, BPJS, PPh 21 TER, Talenta, K3 SMK3, LKS Bipartit, Kuota Disabilitas, TKA RPTKA, JKP BPJS, Roster 24/7, PPHI Tripartit, Alih Daya TUPE, Serikat Pekerja PKB, Satgas PPKS, VSS Pensiun Dini, Pemagangan, Cafeteria Flex-Benefits, THR Statutori & Denda H-7, ESOP 4-Year Vesting, CoB BPJS Kesehatan, dan P2K3 Disnaker.
 - **Phase 19 (Completed)**: ESG Sustainability Reporting (POJK 51/2017 & Standar GRI 401/404/405), Jejak Karbon Komuter Scope 3 GHG Protocol, serta Audit Ergonomi Stasiun Kerja & Beban Digital (Permenaker 5/2018).
 - **Phase 20 (Sisa 1 Fase Terakhir Menuju 100% Selesai)**:

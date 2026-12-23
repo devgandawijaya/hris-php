@@ -136,8 +136,8 @@ class WebhookService
                         ->timeout(3)
                         ->withoutRedirecting()
                         ->withHeaders([
-                            'X-RiHRIS-Event' => $event,
-                            'X-RiHRIS-Signature' => $signature,
+                            'X-Giggs-Event' => $event,
+                            'X-Giggs-Signature' => $signature,
                             'Content-Type' => 'application/json',
                         ])
                         ->withBody($jsonPayload, 'application/json')

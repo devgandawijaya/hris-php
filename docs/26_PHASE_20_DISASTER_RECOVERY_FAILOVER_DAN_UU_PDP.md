@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 20: ENTERPRISE DISASTER RECOVERY & MULTI-REGION FAILOVER, ZERO TRUST HSM ENCRYPTION, SERTA KEPATUHAN UU PELINDUNGAN DATA PRIBADI (UU NO. 27/2022 PDP)
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Platform Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Platform Indonesia  
 **Modul:**  
 1. Arsitektur Multi-Region Disaster Recovery (DR) & Failover Otomatis (Jakarta Primary `ap-southeast-3` vs Singapore Standby `ap-southeast-1`)  
 2. Service Level Agreement (SLA) Resiliensi Bencana: RPO $\le 5$ Menit & RTO $\le 15$ Menit, Replikasi Sinkron, serta Simulasi Latihan Bencana Rutin (*Automated DR Drill Runs*)  
@@ -14,7 +14,7 @@
 
 ## 1. DESKRIPSI & LANDASAN HUKUM INDONESIA
 
-Fase 20 merupakan fase puncak dari roadmap enterprise 20-fase RiHRIS. Fase ini menghadirkan benteng ketahanan infrastruktur (*high availability & business continuity*) berstandar perbankan/keuangan serta kepatuhan hukum penuh terhadap rezim privasi data tertinggi di Indonesia:
+Fase 20 merupakan fase puncak dari roadmap enterprise 20-fase Giggs. Fase ini menghadirkan benteng ketahanan infrastruktur (*high availability & business continuity*) berstandar perbankan/keuangan serta kepatuhan hukum penuh terhadap rezim privasi data tertinggi di Indonesia:
 
 ### 1.1 Kepatuhan UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)
 - **Dasar Hukum**:
@@ -25,13 +25,13 @@ Fase 20 merupakan fase puncak dari roadmap enterprise 20-fase RiHRIS. Fase ini m
   2. **Hak Penarikan Persetujuan (*Consent Revocation*) — Pasal 9**:
      Subjek data (karyawan) berhak menarik kembali persetujuan pemrosesan data pribadinya sewaktu-waktu secara sah dan terdokumentasi dalam audit log.
   3. **Hak Portabilitas Data Pribadi (*Data Portability*) — Pasal 13**:
-     Subjek data berhak memperoleh data pribadinya dalam format yang terstruktur, umum digunakan, dan dapat dibaca oleh sistem elektronik (*machine-readable JSON format*). RiHRIS menyediakan modul ekspor paket portabilitas data lengkap yang mencakup identitas, riwayat posisi/kontrak, dan catatan *consent*.
+     Subjek data berhak memperoleh data pribadinya dalam format yang terstruktur, umum digunakan, dan dapat dibaca oleh sistem elektronik (*machine-readable JSON format*). Giggs menyediakan modul ekspor paket portabilitas data lengkap yang mencakup identitas, riwayat posisi/kontrak, dan catatan *consent*.
   4. **Hak Subjek Data Lainnya (Pasal 6, 7, 8)**:
      Meliputi hak pemutakhiran/ralat (*rectification*), hak akses (*access*), serta hak penghapusan/pemusnahan (*erasure/anonymization*).
   5. **Batas Waktu Pemenuhan Hak (SLA Pemenuhan)**:
      Permintaan DSAR wajib diselesaikan maksimal dalam **3 x 24 jam (72 jam kerja)** sejak pengajuan terverifikasi.
   6. **Notifikasi Kebocoran Data Wajib 72 Jam — Pasal 46**:
-     Dalam hal terjadi kegagalan pelindungan data pribadi (*data breach incident*), pengendali data wajib menyampaikan pemberitahuan tertulis kepada lembaga otoritas pelindungan data pribadi dan subjek data pribadi paling lambat **3 x 24 jam (72 jam)** sejak insiden terdeteksi. RiHRIS mencatat selisih waktu `detected_at` vs `authority_notified_at` dan memberlakukan audit SLA kepatuhan 72 jam secara otomatis.
+     Dalam hal terjadi kegagalan pelindungan data pribadi (*data breach incident*), pengendali data wajib menyampaikan pemberitahuan tertulis kepada lembaga otoritas pelindungan data pribadi dan subjek data pribadi paling lambat **3 x 24 jam (72 jam)** sejak insiden terdeteksi. Giggs mencatat selisih waktu `detected_at` vs `authority_notified_at` dan memberlakukan audit SLA kepatuhan 72 jam secara otomatis.
 
 ---
 
@@ -180,7 +180,7 @@ Jumlah Test: **12 Metode Pengujian**:
 
 ## 7. RINGKASAN KEBERHASILAN IMPLEMENTASI
 
-Dengan tuntasnya Phase 20, RiHRIS telah resmi menggenapi **seluruh 20 fase roadmap enterprise HRIS Indonesia**, menjadikannya platform SDM multi-tenant paling lengkap, kokoh, dan patuh hukum di Indonesia yang mencakup:
+Dengan tuntasnya Phase 20, Giggs telah resmi menggenapi **seluruh 20 fase roadmap enterprise HRIS Indonesia**, menjadikannya platform SDM multi-tenant paling lengkap, kokoh, dan patuh hukum di Indonesia yang mencakup:
 - Seluruh aspek ketenagakerjaan: UU No. 13/2003, UU Cipta Kerja No. 6/2023, PP 35/2021, PP 36/2021, PP 58/2023 TER PPh 21, BPJS Ketenagakerjaan & Kesehatan, THR Keagamaan, P2K3, dan Flex-Benefits.
 - Tata kelola modern: ESG Reporting POJK 51/2017, Emisi Karbon Scope 3, Ergonomi K3 Permenaker 5/2018.
 - Ketahanan & Keamanan Enterprise: Arsitektur Multi-Region High Availability Disaster Recovery, Zero Trust HSM Encryption, serta kepatuhan penuh Undang-Undang Pelindungan Data Pribadi (UU No. 27/2022).

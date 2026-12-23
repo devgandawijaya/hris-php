@@ -19,7 +19,7 @@ class QrAttendanceService
     public function generateOrRefreshKiosk(Branch $branch, string $kioskName = 'Kios Utama'): BranchQrKiosk
     {
         $token = Str::random(32);
-        $qrPayload = 'RIHRIS-KIOSK:' . $branch->id . ':' . $token . ':' . time();
+        $qrPayload = 'GIGGS-KIOSK:' . $branch->id . ':' . $token . ':' . time();
 
         return BranchQrKiosk::updateOrCreate(
             [
@@ -52,12 +52,12 @@ class QrAttendanceService
             ];
         }
 
-        // Parse payload format: RIHRIS-KIOSK:{branch_id}:{token}:{timestamp}
+        // Parse payload format: GIGGS-KIOSK:{branch_id}:{token}:{timestamp}
         $parts = explode(':', $qrCode);
-        if (count($parts) < 4 || $parts[0] !== 'RIHRIS-KIOSK') {
+        if (count($parts) < 4 || $parts[0] !== 'GIGGS-KIOSK') {
             return [
                 'success' => false,
-                'message' => 'Format QR Code tidak valid atau bukan QR Kios resmi RiHRIS.',
+                'message' => 'Format QR Code tidak valid atau bukan QR Kios resmi Giggs.',
             ];
         }
 
@@ -161,12 +161,17 @@ class QrAttendanceService
                 'date' => $today,
             ]);
 
+            $lateTolerance = (int) (optional($employee->company?->settings)->late_tolerance_minutes ?? config('compliance.late_tolerance_minutes', 15));
+            $baseStartSec = strtotime('08:30:00');
+            $cutoffSec = $baseStartSec + ($lateTolerance * 60);
+            $inSec = strtotime($nowTime);
+
             $record->clock_in = $nowTime;
             $record->clock_in_latitude = $latitude;
             $record->clock_in_longitude = $longitude;
-            $record->status = $nowTime > '08:45:00' ? 'late' : 'present';
-            $record->late_minutes = $nowTime > '08:45:00'
-                ? (int) round((strtotime($nowTime) - strtotime('08:30:00')) / 60)
+            $record->status = $inSec > $cutoffSec ? 'late' : 'present';
+            $record->late_minutes = $inSec > $cutoffSec
+                ? (int) round(($inSec - $baseStartSec) / 60)
                 : 0;
             $record->save();
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Dashboard') — RiHRIS</title>
+    <title>@yield('title', 'Dashboard') — Giggs</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -92,7 +92,7 @@
                         <div class="w-7 h-7 rounded-lg bg-[#DC2626] flex items-center justify-center text-white shadow-sm shrink-0">
                             <i data-lucide="layers" class="w-3.5 h-3.5"></i>
                         </div>
-                        <span class="text-lg font-black text-slate-900 tracking-tight">Ri<span class="text-[#DC2626]">HRIS</span></span>
+                        <span class="text-lg font-black text-slate-900 tracking-tight">Gi<span class="text-[#DC2626]">ggs</span></span>
                     </a>
 
                     @if(isset($currentTenant))
@@ -1032,6 +1032,10 @@
                                             <span class="w-1 h-1 rounded-full bg-red-500"></span>
                                             <span>OpenAPI 3.1 Developer Portal</span>
                                         </a>
+                                        <a href="{{ route('company.integrations.mobile-api') }}" class="flex items-center gap-1.5 py-0.5 hover:text-red-600 transition font-bold text-slate-700">
+                                            <span class="w-1 h-1 rounded-full bg-emerald-500"></span>
+                                            <span>Mobile Apps API (ESS)</span>
+                                        </a>
                                     </div>
                                 </div>
                             </div>
@@ -1065,7 +1069,7 @@
 
             <div class="relative w-full max-w-xs bg-white h-full shadow-2xl flex flex-col z-10 overflow-y-auto">
                 <div class="flex items-center justify-between p-3.5 border-b border-slate-200">
-                    <span class="text-sm font-bold text-slate-900">Navigasi RiHRIS</span>
+                    <span class="text-sm font-bold text-slate-900">Navigasi Giggs</span>
                     <button @click="mobileOpen = false" class="p-1 text-slate-500 hover:text-slate-800 rounded-lg">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>

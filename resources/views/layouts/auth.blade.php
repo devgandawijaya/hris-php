@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Autentikasi') — RiHRIS</title>
+    <title>@yield('title', 'Autentikasi') — Giggs</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@
             <div class="w-10 h-10 rounded-xl bg-[#DC2626] flex items-center justify-center text-white shadow-md shadow-red-500/20">
                 <i data-lucide="layers" class="w-6 h-6"></i>
             </div>
-            <span class="text-2xl font-black tracking-tight text-slate-900">Ri<span class="text-[#DC2626]">HRIS</span></span>
+            <span class="text-2xl font-black tracking-tight text-slate-900">Gi<span class="text-[#DC2626]">ggs</span></span>
         </a>
     </div>
 
@@ -59,7 +59,7 @@
         </div>
 
         <p class="mt-6 text-center text-xs text-slate-500">
-            &copy; {{ date('Y') }} RiHRIS SaaS Indonesia. Dilindungi keamanan enkripsi mutakhir.
+            &copy; {{ date('Y') }} Giggs SaaS Indonesia. Dilindungi keamanan enkripsi mutakhir.
         </p>
     </div>
 

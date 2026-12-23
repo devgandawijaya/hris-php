@@ -1,6 +1,6 @@
 # PANDUAN PENCADANGAN & PEMULIHAN SISTEM (BACKUP & DISASTER RECOVERY)
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **RTO (Recovery Time Objective):** < 30 Menit  
 **RPO (Recovery Point Objective):** < 1 Jam  
 **Status:** Production Ready  
@@ -9,7 +9,7 @@
 
 ## 1. STRATEGI PENCADANGAN MULTI-TIER
 
-RiHRIS mengelola data sensitif ketenagakerjaan, identitas KTP/NPWP, nomor rekening perbankan, dan data perhitungan gaji. Oleh karena itu, strategi pencadangan dibagi ke dalam 3 tier:
+Giggs mengelola data sensitif ketenagakerjaan, identitas KTP/NPWP, nomor rekening perbankan, dan data perhitungan gaji. Oleh karena itu, strategi pencadangan dibagi ke dalam 3 tier:
 
 ```mermaid
 flowchart TD
@@ -46,7 +46,7 @@ Jalankan perintah berikut untuk menghasilkan berkas dump terkompresi:
 mkdir -p ./backups/database
 
 # Jalankan dump PostgreSQL format kustom terkompresi
-docker compose exec -T postgres pg_dump -U rihris_user -d rihris_db -Fc -Z 9 > ./backups/database/rihris_db_$(date +%Y%m%d_%H%M%S).dump
+docker compose exec -T postgres pg_dump -U giggs_user -d giggs_db -Fc -Z 9 > ./backups/database/giggs_db_$(date +%Y%m%d_%H%M%S).dump
 ```
 
 ### B. Otomatisasi Pencadangan Terjadwal (Cron Job)
@@ -54,21 +54,21 @@ Tambahkan entri cron berikut pada host server (`crontab -e`):
 
 ```cron
 # Eksekusi backup database setiap 6 jam
-0 */6 * * * /usr/local/bin/rihris-backup-db.sh >> /var/log/rihris-backup.log 2>&1
+0 */6 * * * /usr/local/bin/giggs-backup-db.sh >> /var/log/giggs-backup.log 2>&1
 ```
 
-Script bash pendukung (`/usr/local/bin/rihris-backup-db.sh`):
+Script bash pendukung (`/usr/local/bin/giggs-backup-db.sh`):
 ```bash
 #!/bin/bash
 set -e
 
-BACKUP_DIR="/opt/rihris/backups/database"
+BACKUP_DIR="/opt/giggs/backups/database"
 DATE=$(date +%Y%m%d_%H%M%S)
-FILENAME="rihris_backup_${DATE}.dump"
+FILENAME="giggs_backup_${DATE}.dump"
 
 mkdir -p "$BACKUP_DIR"
 
-docker exec -t rihris-postgres pg_dump -U rihris_user -d rihris_db -Fc -Z 9 > "${BACKUP_DIR}/${FILENAME}"
+docker exec -t giggs-postgres pg_dump -U giggs_user -d giggs_db -Fc -Z 9 > "${BACKUP_DIR}/${FILENAME}"
 
 # Hapus backup yang lebih tua dari 14 hari
 find "$BACKUP_DIR" -type f -name "*.dump" -mtime +14 -exec rm {} \;
@@ -85,7 +85,7 @@ Semua dokumen unggahan (KTP karyawan, NPWP, resep reimbursement, surat kontrak k
 ### Sinkronisasi ke Cloud Storage (S3 / R2):
 ```bash
 # Menggunakan AWS CLI atau Rclone
-aws s3 sync ./storage/app/public s3://my-rihris-backup-bucket/documents/ --delete
+aws s3 sync ./storage/app/public s3://my-giggs-backup-bucket/documents/ --delete
 ```
 
 ---
@@ -104,14 +104,14 @@ docker compose ps
 ### Langkah 2: Reset Database Target
 ```bash
 # Hapus dan buat ulang database kosong
-docker compose exec postgres dropdb -U rihris_user rihris_db --if-exists
-docker compose exec postgres createdb -U rihris_user rihris_db
+docker compose exec postgres dropdb -U giggs_user giggs_db --if-exists
+docker compose exec postgres createdb -U giggs_user giggs_db
 ```
 
 ### Langkah 3: Eksekusi Restorasi Database
 ```bash
 # Pulihkan dari berkas dump kustom
-docker compose exec -T postgres pg_restore -U rihris_user -d rihris_db -v < ./backups/database/rihris_db_20261106_120000.dump
+docker compose exec -T postgres pg_restore -U giggs_user -d giggs_db -v < ./backups/database/giggs_db_20261106_120000.dump
 ```
 
 ### Langkah 4: Pemulihan Berkas Dokumen (Storage)

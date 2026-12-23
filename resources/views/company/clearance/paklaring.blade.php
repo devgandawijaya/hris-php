@@ -103,7 +103,7 @@
 <div class="header">
     <div class="company-name">{{ $letter->company->legal_name ?? $letter->company->name }}</div>
     <div class="company-info">{{ $letter->company->address ?? 'Gedung Wisma Niaga Lt. 12, Jl. Jend. Sudirman Kav. 25, Jakarta Selatan' }}</div>
-    <div class="company-info">NPWP: {{ $letter->company->npwp ?? '01.234.567.8-012.000' }} | Email: {{ $letter->company->email ?? 'hrd@rihris.co.id' }}</div>
+    <div class="company-info">NPWP: {{ $letter->company->npwp ?? '01.234.567.8-012.000' }} | Email: {{ $letter->company->email ?? 'hrd@giggs.co.id' }}</div>
 </div>
 
 <div class="doc-title">
@@ -187,7 +187,7 @@
 </div>
 
 <div class="legal-footer">
-    * Dokumen ini sah dan diterbitkan resmi secara digital melalui Sistem Informasi Sumber Daya Manusia RiHRIS SaaS Indonesia.
+    * Dokumen ini sah dan diterbitkan resmi secara digital melalui Sistem Informasi Sumber Daya Manusia Giggs SaaS Indonesia.
 </div>
 
 </body>

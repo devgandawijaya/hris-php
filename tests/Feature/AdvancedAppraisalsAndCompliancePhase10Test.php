@@ -512,12 +512,13 @@ class AdvancedAppraisalsAndCompliancePhase10Test extends TestCase
      */
     public function test_branch_qr_kiosk_generation_and_touchless_clock_in(): void
     {
+        $this->travelTo(now()->setTime(8, 15, 0));
         $qrService = app(QrAttendanceService::class);
 
         // 1. Create Kiosk
         $kiosk = $qrService->generateOrRefreshKiosk($this->branch, 'Lobby Tower A');
         $this->assertNotNull($kiosk->secret_token);
-        $this->assertStringStartsWith('RIHRIS-KIOSK:', $kiosk->current_qr_code);
+        $this->assertStringStartsWith('GIGGS-KIOSK:', $kiosk->current_qr_code);
 
         // 2. Clock in within geofence (-6.2088000, 106.8456000)
         $clockResult = $qrService->recordQrAttendance(

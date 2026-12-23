@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 5: ENTERPRISE SYSTEMS
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Modul:** Workflow Engine, Eksekutif Analitik & Laporan Lanjutan, Billing & Langganan SaaS, Enterprise API & Webhooks, Notifikasi WhatsApp, dan Audit Keamanan  
 **Status Implementasi:** Production Ready (Completed)
 
@@ -8,7 +8,7 @@
 
 ## 1. DESKRIPSI & CAKUPAN MODUL ENTERPRISE
 
-Fase 5 menghadirkan kemampuan skala perusahaan (*enterprise-grade capabilities*) pada platform **RiHRIS** untuk mendukung operasional multi-perusahaan bervolume tinggi, integrasi pihak ketiga, tata kelola alur kerja persetujuan berjenjang, pelaporan analitik strategis C-level, penegakan kepatuhan audit keamanan, serta integrasi omnichannel WhatsApp.
+Fase 5 menghadirkan kemampuan skala perusahaan (*enterprise-grade capabilities*) pada platform **Giggs** untuk mendukung operasional multi-perusahaan bervolume tinggi, integrasi pihak ketiga, tata kelola alur kerja persetujuan berjenjang, pelaporan analitik strategis C-level, penegakan kepatuhan audit keamanan, serta integrasi omnichannel WhatsApp.
 
 ---
 
@@ -20,7 +20,7 @@ Sistem persetujuan berjenjang (*multi-level approval*) dirancang bersifat *data-
 sequenceDiagram
     autonumber
     actor Emp as Karyawan
-    participant App as RiHRIS Core
+    participant App as Giggs Core
     participant WF as WorkflowEngineService
     actor L1 as Approver Level 1 (HR)
     actor L2 as Approver Level 2 (Owner)
@@ -83,9 +83,9 @@ $$\text{Invoice Number} = \text{INV-}\{\text{YEAR}\}\{\text{MONTH}\}\text{-}\{\t
 ## 5. ENTERPRISE REST API & EVENT-DRIVEN WEBHOOKS
 
 ### A. Otentikasi REST API Mesin-ke-Mesin (`EnterpriseApiService`)
-- Kunci API menggunakan format aman dengan prefix `ri_live_` + 32-karakter acak.
+- Kunci API menggunakan format aman dengan prefix `giggs_live_` + 32-karakter acak.
 - Hanya hash SHA-256 yang disimpan di database (`key_hash`). Kunci mentah (*plain key*) hanya ditampilkan satu kali saat pembuatan.
-- Dukungan header HTTP: `X-API-KEY: ri_live_xxxxxxxx` atau `Authorization: Bearer ri_live_xxxxxxxx`.
+- Dukungan header HTTP: `X-API-KEY: giggs_live_xxxxxxxx` atau `Authorization: Bearer giggs_live_xxxxxxxx`.
 
 ### B. Spesifikasi Endpoint REST API v1
 | Method | Endpoint | Deskripsi |
@@ -96,7 +96,7 @@ $$\text{Invoice Number} = \text{INV-}\{\text{YEAR}\}\{\text{MONTH}\}\text{-}\{\t
 | `POST` | `/api/v1/attendance` | Sinkronisasi data presensi dari mesin biometrik / RFID terminal eksternal. |
 
 ### C. Webhooks Event Delivery (`WebhookService`)
-- Setiap pengiriman webhook dilengkapi header verifikasi HMAC SHA-256 signature (`X-RiHRIS-Signature`):
+- Setiap pengiriman webhook dilengkapi header verifikasi HMAC SHA-256 signature (`X-Giggs-Signature`):
 $$\text{Signature} = \text{hash\_hmac}('sha256', \text{json\_encode}(\text{payload}), \text{subscription\_secret})$$
 - Event yang didukung: `employee.created`, `leave.approved`, `payroll.finalized`, `ping.test`.
 

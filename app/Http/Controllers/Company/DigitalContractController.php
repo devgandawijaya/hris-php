@@ -112,7 +112,14 @@ class DigitalContractController extends Controller
 
     public function signCompany(Request $request, EmploymentContract $contract): RedirectResponse
     {
-        $signature = $request->input('company_signature') ?? $request->input('signature') ?? ('SIGN_COMPANY_' . time());
+        if ($contract->company_signed_at !== null) {
+            return redirect()->back()->with('warning', 'Perjanjian kerja ini sudah ditandatangani oleh pihak Perusahaan sebelumnya.');
+        }
+
+        $signature = trim((string) ($request->input('company_signature') ?? $request->input('signature') ?? ''));
+        if ($signature === '') {
+            return redirect()->back()->withErrors(['company_signature' => 'Tanda tangan digital pejabat perusahaan wajib diisi sebelum menyegel dokumen.']);
+        }
 
         $this->contractService->signByCompany(
             $contract,

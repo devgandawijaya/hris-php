@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $settings['seo_title'] ?? 'RiHRIS — Software HRIS SaaS Multi-Company Patuh Regulasi Indonesia' }}</title>
+    <title>{{ $settings['seo_title'] ?? 'Giggs — Software HRIS SaaS Multi-Company Patuh Regulasi Indonesia' }}</title>
     <meta name="description" content="{{ $settings['seo_description'] ?? 'Platform HRIS SaaS Indonesia: Absensi GPS, Cuti, Payroll, PPh 21 TER, BPJS.' }}">
 
     <!-- Google Fonts: Inter -->
@@ -77,7 +77,7 @@
                         <i data-lucide="layers" class="w-6 h-6 stroke-[2.2]"></i>
                     </div>
                     <div>
-                        <span class="text-2xl font-black tracking-tight text-slate-900">Ri<span class="text-[#DC2626]">HRIS</span></span>
+                        <span class="text-2xl font-black tracking-tight text-slate-900">Gi<span class="text-[#DC2626]">ggs</span></span>
                         <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">SaaS Indonesia</span>
                     </div>
                 </a>
@@ -171,7 +171,7 @@
                         <div class="w-9 h-9 rounded-xl bg-[#DC2626] flex items-center justify-center text-white">
                             <i data-lucide="layers" class="w-5 h-5"></i>
                         </div>
-                        <span class="text-2xl font-black text-white">Ri<span class="text-[#DC2626]">HRIS</span></span>
+                        <span class="text-2xl font-black text-white">Gi<span class="text-[#DC2626]">ggs</span></span>
                     </div>
                     <p class="text-sm text-slate-400 leading-relaxed">
                         {{ $settings['site_tagline'] ?? 'Platform Human Resource Information System terintegrasi multi-perusahaan dengan kalkulasi PPh 21 TER, BPJS, dan kepatuhan hukum ketenagakerjaan Indonesia.' }}
@@ -224,8 +224,8 @@
                     <div class="space-y-2 text-sm text-slate-400">
                         <p class="flex items-center gap-2">
                             <i data-lucide="mail" class="w-4 h-4 text-red-500"></i>
-                            <a href="mailto:{{ $settings['contact_email'] ?? 'hallo@phoebehub.com' }}" class="hover:text-white transition">
-                                {{ $settings['contact_email'] ?? 'hallo@phoebehub.com' }}
+                            <a href="mailto:{{ $settings['contact_email'] ?? 'hallo@giggs.id' }}" class="hover:text-white transition">
+                                {{ $settings['contact_email'] ?? 'hallo@giggs.id' }}
                             </a>
                         </p>
                         <p class="flex items-center gap-2">
@@ -234,7 +234,7 @@
                         </p>
                         <p class="flex items-center gap-2">
                             <i data-lucide="message-square" class="w-4 h-4 text-emerald-500"></i>
-                            <a href="https://wa.me/6282218866002?text=Halo%20RiHRIS%2C%20saya%20ingin%20konsultasi%20layanan%20HRIS" target="_blank" class="hover:text-emerald-400 transition font-semibold text-emerald-400 flex items-center gap-1">
+                            <a href="https://wa.me/6282218866002?text=Halo%20Giggs%2C%20saya%20ingin%20konsultasi%20layanan%20HRIS" target="_blank" class="hover:text-emerald-400 transition font-semibold text-emerald-400 flex items-center gap-1">
                                 <span>{{ $settings['contact_whatsapp'] ?? '082218866002' }}</span>
                                 <i data-lucide="external-link" class="w-3 h-3"></i>
                             </a>
@@ -245,18 +245,18 @@
 
             <!-- Bottom Copyright -->
             <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
-                <p>&copy; {{ date('Y') }} RiHRIS SaaS Indonesia. Seluruh hak cipta dilindungi undang-undang Republik Indonesia.</p>
+                <p>&copy; {{ date('Y') }} Giggs SaaS Indonesia. Seluruh hak cipta dilindungi undang-undang Republik Indonesia.</p>
                 <div class="flex gap-6">
-                    <a href="#" class="hover:text-slate-400">Kebijakan Privasi UU PDP</a>
-                    <a href="#" class="hover:text-slate-400">Syarat Layanan (SLA)</a>
-                    <a href="#" class="hover:text-slate-400">Standar Keamanan ISO 27001</a>
+                    <a href="{{ route('landing') }}#why-us" class="hover:text-slate-400">Kebijakan Privasi UU PDP</a>
+                    <a href="{{ route('landing') }}#faq" class="hover:text-slate-400">Syarat Layanan (SLA)</a>
+                    <a href="{{ route('landing') }}#modules" class="hover:text-slate-400">Standar Keamanan ISO 27001</a>
                 </div>
             </div>
         </div>
     </footer>
 
     {{-- Floating WhatsApp Bisnis Chat Widget --}}
-    <a href="https://wa.me/6282218866002?text=Halo%20RiHRIS%2C%20saya%20ingin%20konsultasi%20layanan%20HRIS" target="_blank"
+    <a href="https://wa.me/6282218866002?text=Halo%20Giggs%2C%20saya%20ingin%20konsultasi%20layanan%20HRIS" target="_blank"
        class="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/30 transition hover:scale-105 group text-xs font-bold">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-300 animate-pulse"></span>
         <i data-lucide="message-square" class="w-4 h-4"></i>

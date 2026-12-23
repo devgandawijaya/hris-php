@@ -105,10 +105,19 @@ class AdminCmsController extends Controller
     // --- Settings Update ---
     public function updateSettings(Request $request): RedirectResponse
     {
-        $inputs = $request->except(['_token', '_method']);
+        $allowedKeys = [
+            'site_name', 'site_tagline', 'hero_badge', 'contact_email', 'contact_phone',
+            'whatsapp_number', 'company_address', 'footer_copyright', 'meta_description',
+            'social_linkedin', 'social_instagram', 'social_youtube', 'support_hours',
+            'pricing_currency', 'demo_cta_text', 'demo_cta_url',
+        ];
+
+        $inputs = $request->only($allowedKeys);
 
         foreach ($inputs as $key => $val) {
-            CmsSetting::set($key, (string) $val);
+            if (is_scalar($val) || $val === null) {
+                CmsSetting::set($key, mb_substr((string) $val, 0, 1000));
+            }
         }
 
         return back()->with('success', 'Konfigurasi website dan informasi kontak berhasil diperbarui.');

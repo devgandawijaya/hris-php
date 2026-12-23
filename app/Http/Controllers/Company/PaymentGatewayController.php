@@ -66,6 +66,13 @@ class PaymentGatewayController extends Controller
         $payload = $request->all();
         $serverKey = config('services.midtrans.server_key');
 
+        if (empty($serverKey)) {
+            return response()->json([
+                'status' => 'misconfigured',
+                'message' => 'Midtrans server key is not configured.',
+            ], 500);
+        }
+
         $transaction = $this->gatewayService->handleMidtransWebhook($payload, $serverKey);
 
         if (!$transaction) {

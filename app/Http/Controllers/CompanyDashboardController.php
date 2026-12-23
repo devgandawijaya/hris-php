@@ -91,6 +91,7 @@ class CompanyDashboardController extends Controller
         $totalPendingApprovals = LeaveRequest::where('status', 'pending')->count()
             + Reimbursement::where('status', 'pending')->count()
             + OvertimeOrder::where('status', 'pending_approval')->count()
+            + \App\Models\OvertimeRequest::where('status', 'pending')->count()
             + EmployeeLoan::where('status', 'pending')->count();
 
         // Departemen

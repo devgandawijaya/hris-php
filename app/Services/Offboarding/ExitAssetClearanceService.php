@@ -110,7 +110,7 @@ class ExitAssetClearanceService
     }
 
     /**
-     * Revoke internal RiHRIS tenant access (tenant-scoped sessions only) and log external IT de-provisioning checklist.
+     * Revoke internal Giggs tenant access (tenant-scoped sessions only) and log external IT de-provisioning checklist.
      */
     public function triggerAutomatedAccessRevocation(AssetHandoverBast $bast): void
     {
@@ -151,30 +151,30 @@ class ExitAssetClearanceService
         }
 
         $targetSystems = [
-            'RiHRIS Core Employee Portal' => [
+            'Giggs Core Employee Portal' => [
                 'identifier' => $employee->email,
                 'status' => 'revoked',
-                'log' => 'Akses ruang kerja tenant pada portal RiHRIS telah dicabut dan sesi aktif untuk tenant ini telah dihentikan.',
+                'log' => 'Akses ruang kerja tenant pada portal Giggs telah dicabut dan sesi aktif untuk tenant ini telah dihentikan.',
             ],
             'Google Workspace / Corporate Email' => [
                 'identifier' => $employee->email,
-                'status' => 'revoked',
-                'log' => 'Daftar pencabutan akses dicatat untuk ditindaklanjuti oleh tim IT (belum terhubung ke API eksternal).',
+                'status' => 'pending_manual',
+                'log' => 'Antrean pencabutan akses dibuat untuk ditindaklanjuti secara manual oleh tim IT (belum terhubung ke API eksternal).',
             ],
             'Microsoft 365 & Active Directory' => [
                 'identifier' => $employee->email,
-                'status' => 'revoked',
-                'log' => 'Daftar pencabutan akses dicatat untuk ditindaklanjuti oleh tim IT (belum terhubung ke API eksternal).',
+                'status' => 'pending_manual',
+                'log' => 'Antrean pencabutan akses dibuat untuk ditindaklanjuti secara manual oleh tim IT (belum terhubung ke API eksternal).',
             ],
             'Corporate Slack / Communication' => [
                 'identifier' => $employee->email,
-                'status' => 'revoked',
-                'log' => 'Daftar pencabutan akses dicatat untuk ditindaklanjuti oleh tim IT (belum terhubung ke API eksternal).',
+                'status' => 'pending_manual',
+                'log' => 'Antrean pencabutan akses dibuat untuk ditindaklanjuti secara manual oleh tim IT (belum terhubung ke API eksternal).',
             ],
             'Corporate VPN & Internal Gateway' => [
                 'identifier' => $employee->employee_number . '@vpn',
-                'status' => 'revoked',
-                'log' => 'Daftar pencabutan akses dicatat untuk ditindaklanjuti oleh tim IT (belum terhubung ke API eksternal).',
+                'status' => 'pending_manual',
+                'log' => 'Antrean pencabutan akses dibuat untuk ditindaklanjuti secara manual oleh tim IT (belum terhubung ke API eksternal).',
             ],
         ];
 

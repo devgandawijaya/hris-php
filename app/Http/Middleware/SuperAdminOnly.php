@@ -12,7 +12,7 @@ class SuperAdminOnly
     public function handle(Request $request, Closure $next): Response
     {
         if (!Auth::check() || !Auth::user()->is_super_admin) {
-            abort(403, 'Akses terbatas hanya untuk Super Administrator platform RiHRIS.');
+            abort(403, 'Akses terbatas hanya untuk Super Administrator platform Giggs.');
         }
 
         return $next($request);

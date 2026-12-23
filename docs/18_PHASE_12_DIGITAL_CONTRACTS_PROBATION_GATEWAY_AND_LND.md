@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 12: DIGITAL EMPLOYMENT CONTRACTS & UU ITE E-SIGNATURES, PROBATION EVALUATION & SK PKWTT CONVERSION (PASAL 60 UU KETENAGAKERJAAN), SAAS PAYMENT GATEWAY (MIDTRANS SNAP & WEBHOOKS), KIRKPATRICK L&D EVALUATION (LEVEL 1-4), DAN FLEXIBLE WORKING ARRANGEMENT (FWA WFH/WFO)
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Modul:**  
 1. Perjanjian Kerja Digital & Tanda Tangan Elektronik Bersertifikasi (UU ITE No. 1/2024 & PP No. 71/2019)  
 2. Evaluasi Masa Percobaan 3 Bulan & Konversi Otomatis SK PKWTT (Pasal 60 UU Ketenagakerjaan No. 13/2003 & PP No. 35/2021)  

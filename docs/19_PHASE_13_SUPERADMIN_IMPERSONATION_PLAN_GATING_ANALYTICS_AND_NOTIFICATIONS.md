@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 13: SUPER ADMIN PLATFORM MANAGEMENT & TENANT IMPERSONATION, SAAS PLAN FEATURE GATING, CMS LANDING CRM LEADS, ADVANCED HR ANALYTICS (TURNOVER & BRADFORD FACTOR), DAN MULTI-CHANNEL NOTIFICATION HUB (EMAIL & WHATSAPP)
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Modul:**  
 1. Super Admin Tenant Impersonation & Platform Diagnostics (MRR/ARR Telemetry & PostgreSQL Health)  
 2. SaaS Subscription Plan Feature Gating & Quota Middleware (Employee Headcount & Premium Flags)  

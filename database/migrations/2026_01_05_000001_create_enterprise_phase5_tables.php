@@ -13,7 +13,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('tenant_id')->constrained('tenants')->cascadeOnDelete();
             $table->string('name', 100);
-            $table->string('key_prefix', 20); // e.g. ri_live_
+            $table->string('key_prefix', 20); // e.g. giggs_live_
             $table->string('key_hash', 128)->unique();
             $table->jsonb('permissions')->nullable(); // e.g. ['employees:read', 'attendance:read']
             $table->timestamp('last_used_at')->nullable();

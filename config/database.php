@@ -19,9 +19,9 @@ return [
             'url' => env('DB_URL'),
             'host' => env('DB_HOST') ? gethostbyname(env('DB_HOST')) : '127.0.0.1',
             'port' => env('DB_PORT', '5432'),
-            'database' => env('DB_DATABASE', 'rihris_db'),
-            'username' => env('DB_USERNAME', 'rihris_user'),
-            'password' => env('DB_PASSWORD', 'rihris_password_secure'),
+            'database' => env('DB_DATABASE', 'giggs_db'),
+            'username' => env('DB_USERNAME', 'giggs_user'),
+            'password' => env('DB_PASSWORD', 'giggs_password_secure'),
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
@@ -40,7 +40,7 @@ return [
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', false),
-            'prefix' => env('REDIS_PREFIX', Str::slug(env('APP_NAME', 'rihris'), '_').'_database_'),
+            'prefix' => env('REDIS_PREFIX', Str::slug(env('APP_NAME', 'giggs'), '_').'_database_'),
         ],
 
         'default' => [

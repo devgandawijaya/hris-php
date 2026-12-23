@@ -37,6 +37,51 @@ class Ebupot21ExportService
             ->where('is_taxable_object', true)
             ->sum('taxable_natura_value');
 
+        // Aggregate actual payroll & THR components for the tax year
+        $yearPayrolls = \App\Models\Payroll::where('tenant_id', $employee->tenant_id)
+            ->where('employee_id', $employee->id)
+            ->whereHas('payrollPeriod', function ($q) use ($taxYear) {
+                $q->whereYear('payment_date', $taxYear)->where('status', '!=', 'draft');
+            })
+            ->get();
+
+        $actualBasicTotal = (float) $yearPayrolls->sum('basic_salary');
+        $actualAllowancesOvertime = (float) $yearPayrolls->sum('allowances_total') + (float) $yearPayrolls->sum('overtime_pay');
+        $actualEmployerInsurance = 0.0;
+        foreach ($yearPayrolls as $p) {
+            $empContrib = $p->breakdown['employer_contributions'] ?? [];
+            $actualEmployerInsurance += (float) ($empContrib['bpjs_tk_jkk_employer'] ?? 0)
+                + (float) ($empContrib['bpjs_tk_jkm_employer'] ?? 0)
+                + (float) ($empContrib['bpjs_kes_employer'] ?? $p->bpjs_kes_employer ?? 0);
+        }
+
+        $actualThrTotal = (float) \App\Models\ThrRecord::where('tenant_id', $employee->tenant_id)
+            ->where('employee_id', $employee->id)
+            ->where('year', $taxYear)
+            ->sum('thr_amount');
+        if (class_exists(\App\Models\ThrDisbursement::class)) {
+            $actualThrTotal += (float) \App\Models\ThrDisbursement::where('tenant_id', $employee->tenant_id)
+                ->where('employee_id', $employee->id)
+                ->where('tax_year', $taxYear)
+                ->sum('calculated_thr_amount');
+        }
+
+        // Fall back to grossAnnual when no finalized payroll rows exist yet
+        if ($yearPayrolls->isEmpty()) {
+            $actualBasicTotal = max(0.0, $grossAnnual - $actualThrTotal - $naturaAnnual);
+        }
+
+        // Compute real masa_perolehan_awal and masa_perolehan_akhir from join & exit dates
+        $masaAwal = 1;
+        if ($employee->join_date && (int) $employee->join_date->format('Y') === $taxYear) {
+            $masaAwal = (int) $employee->join_date->format('n');
+        }
+        $masaAkhir = 12;
+        $exitDate = $employee->termination_date ?? $employee->resigned_date ?? null;
+        if ($exitDate && (int) Carbon::parse($exitDate)->format('Y') === $taxYear) {
+            $masaAkhir = max($masaAwal, (int) Carbon::parse($exitDate)->format('n'));
+        }
+
         // Sequence number e-Bupot 21/26
         $sequence = str_pad((string) $employee->id, 7, '0', STR_PAD_LEFT);
         $nomorBupot = "1.1-12." . substr((string) $taxYear, 2) . "-{$sequence}";
@@ -50,23 +95,23 @@ class Ebupot21ExportService
             [
                 'company_id' => $company->id,
                 'nomor_bupot' => $nomorBupot,
-                'pemotong_npwp' => $company->npwp ?? '01.234.567.8-012.000',
+                'pemotong_npwp' => $company->npwp ?? '',
                 'pemotong_nama' => $company->legal_name ?? $company->name,
                 'penerima_npwp' => $employee->npwp,
-                'penerima_nik' => $employee->nik_ktp ?? '3171012345670001',
+                'penerima_nik' => $employee->nik_ktp ?? '',
                 'penerima_nama' => $employee->full_name,
-                'penerima_alamat' => $employee->emergencyContacts()->first()?->address ?? $company->address ?? 'DKI Jakarta',
+                'penerima_alamat' => $company->address ?? '',
                 'status_ptkp' => $employee->tax_ptkp_status ?? 'TK/0',
                 'jumlah_tanggungan' => $this->parsePtkpDependents($employee->tax_ptkp_status),
-                'masa_perolehan_awal' => 1,
-                'masa_perolehan_akhir' => 12,
-                'gaji_pensiun_tht' => round($grossAnnual * 0.85, 2),
+                'masa_perolehan_awal' => $masaAwal,
+                'masa_perolehan_akhir' => $masaAkhir,
+                'gaji_pensiun_tht' => round($actualBasicTotal, 2),
                 'tunjangan_pph' => 0.00,
-                'tunjangan_lain_lembur' => round($grossAnnual * 0.05, 2),
+                'tunjangan_lain_lembur' => round($actualAllowancesOvertime, 2),
                 'honorarium_imbalan' => 0.00,
-                'premi_asuransi_jkk_jkm' => round($grossAnnual * 0.02, 2),
+                'premi_asuransi_jkk_jkm' => round($actualEmployerInsurance, 2),
                 'natura_kenikmatan' => round($naturaAnnual, 2),
-                'tantiem_bonus_thr' => round($grossAnnual * 0.08, 2),
+                'tantiem_bonus_thr' => round($actualThrTotal, 2),
                 'penghasilan_bruto' => $grossAnnual,
                 'biaya_jabatan' => $biayaJabatan,
                 'iuran_pensiun_jht' => $bpjsDeduction,

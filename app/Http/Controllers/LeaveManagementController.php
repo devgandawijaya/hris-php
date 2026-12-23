@@ -71,6 +71,17 @@ class LeaveManagementController extends Controller
             $balance->remaining = max(0, $balance->total_allocated - $balance->used);
             $balance->save();
 
+            try {
+                app(\App\Services\Integration\WebhookService::class)->dispatch($leave->tenant_id, 'leave.approved', [
+                    'leave_request_id' => $leave->id,
+                    'employee_id' => $leave->employee_id,
+                    'start_date' => $leave->start_date,
+                    'end_date' => $leave->end_date,
+                    'total_days' => $leave->total_days,
+                ]);
+            } catch (\Throwable $e) {
+            }
+
             return [
                 'type' => 'success',
                 'message' => "Permohonan cuti karyawan {$leave->employee?->full_name} ({$leave->total_days} hari) berhasil disetujui.",

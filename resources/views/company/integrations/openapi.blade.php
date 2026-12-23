@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Open API 3.1 Developer Portal & Integrasi Pihak Ketiga — RiHRIS')
+@section('title', 'Open API 3.1 Developer Portal & Integrasi Pihak Ketiga — Giggs')
 
 @section('content')
 <div class="space-y-6" x-data="{
     selectedEndpoint: 'get_employees',
-    apiKey: '{{ $apiKeys->first()?->key_prefix ?? 'ri_live_' }}sample_key_here',
+    apiKey: '{{ $apiKeys->first()?->key_prefix ?? 'giggs_live_' }}sample_key_here',
     requestMethod: 'GET',
     requestPath: '/employees',
     requestBody: '',
@@ -29,7 +29,7 @@
             method: 'POST',
             path: '/employees',
             tag: 'Employees',
-            desc: 'Mendaftarkan karyawan baru ke master data RiHRIS dari ATS/ERP eksternal.',
+            desc: 'Mendaftarkan karyawan baru ke master data Giggs dari ATS/ERP eksternal.',
             body: JSON.stringify({
                 employee_number: 'EMP-2026-' + Math.floor(100 + Math.random() * 900),
                 first_name: 'Aditya',
@@ -235,10 +235,10 @@
 
                 <h1 class="text-2xl sm:text-3xl font-black mt-2 tracking-tight text-white flex items-center gap-2.5">
                     <i data-lucide="terminal" class="w-7 h-7 text-red-500"></i>
-                    RiHRIS Open API Developer Portal
+                    Giggs Open API Developer Portal
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                    Spesifikasi OpenAPI resmi dan konsol pengujian interaktif untuk integrasi dua arah antara sistem pihak ketiga (ERP SAP/Odoo, Mesin Fingerprint Biometrik, Core Banking, HR Internal) dengan sistem RiHRIS.
+                    Spesifikasi OpenAPI resmi dan konsol pengujian interaktif untuk integrasi dua arah antara sistem pihak ketiga (ERP SAP/Odoo, Mesin Fingerprint Biometrik, Core Banking, HR Internal) dengan sistem Giggs.
                 </p>
             </div>
 
@@ -368,7 +368,7 @@
                             <a href="{{ route('company.integrations.index') }}" class="text-[10px] font-bold text-red-600 hover:underline">+ Generate Kunci API</a>
                         @endif
                     </div>
-                    <input type="text" x-model="apiKey" placeholder="Masukkan plain API key (ri_live_...)" class="w-full text-xs font-mono font-bold bg-white rounded-xl border border-slate-200 px-3 py-2 text-slate-800 focus:ring-2 focus:ring-red-500 focus:outline-none">
+                    <input type="text" x-model="apiKey" placeholder="Masukkan plain API key (giggs_live_...)" class="w-full text-xs font-mono font-bold bg-white rounded-xl border border-slate-200 px-3 py-2 text-slate-800 focus:ring-2 focus:ring-red-500 focus:outline-none">
                 </div>
 
                 {{-- JSON Request Body (if POST/PUT) --}}
@@ -566,7 +566,7 @@ console.log(data);</pre>
                 <p class="text-slate-600 text-[11px] leading-relaxed">
                     Daftarkan endpoint URL pihak ketiga untuk menerima event instan seperti <code class="bg-white px-1 py-0.5 rounded border border-slate-200">employee.created</code>, <code class="bg-white px-1 py-0.5 rounded border border-slate-200">leave.approved</code>, dan <code class="bg-white px-1 py-0.5 rounded border border-slate-200">payroll.finalized</code> dengan verifikasi signature HMAC-SHA256.
                 </p>
-                <div class="pt-1 text-[10px] text-amber-700 font-bold">Signature: X-RiHRIS-Signature</div>
+                <div class="pt-1 text-[10px] text-amber-700 font-bold">Signature: X-Giggs-Signature</div>
             </div>
         </div>
     </div>

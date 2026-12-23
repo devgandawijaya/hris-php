@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: rihris-app
+    container_name: giggs-app
     restart: unless-stopped
     working_dir: /var/www/html
     volumes:
@@ -15,9 +15,9 @@ services:
       - DB_CONNECTION=pgsql
       - DB_HOST=postgres
       - DB_PORT=5432
-      - DB_DATABASE=rihris_db
-      - DB_USERNAME=rihris_user
-      - DB_PASSWORD=rihris_password_secure
+      - DB_DATABASE=giggs_db
+      - DB_USERNAME=giggs_user
+      - DB_PASSWORD=giggs_password_secure
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - QUEUE_CONNECTION=redis
@@ -28,11 +28,11 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - rihris-network
+      - giggs-network
 
   nginx:
     image: nginx:alpine
-    container_name: rihris-nginx
+    container_name: giggs-nginx
     restart: unless-stopped
     ports:
       - "8080:80"
@@ -42,33 +42,33 @@ services:
     depends_on:
       - app
     networks:
-      - rihris-network
+      - giggs-network
 
   postgres:
     image: postgres:16-alpine
-    container_name: rihris-postgres
+    container_name: giggs-postgres
     restart: unless-stopped
     command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
     environment:
-      POSTGRES_DB: rihris_db
-      POSTGRES_USER: rihris_user
-      POSTGRES_PASSWORD: rihris_password_secure
+      POSTGRES_DB: giggs_db
+      POSTGRES_USER: giggs_user
+      POSTGRES_PASSWORD: giggs_password_secure
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rihris_user -d rihris_db"]
+      test: ["CMD-SHELL", "pg_isready -U giggs_user -d giggs_db"]
       interval: 5s
       timeout: 5s
       retries: 5
     networks:
-      - rihris-network
+      - giggs-network
 
   redis:
     image: redis:7-alpine
-    container_name: rihris-redis
+    container_name: giggs-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
@@ -80,13 +80,13 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - rihris-network
+      - giggs-network
 
   queue:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: rihris-queue
+    container_name: giggs-queue
     restart: unless-stopped
     command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90
     working_dir: /var/www/html
@@ -97,9 +97,9 @@ services:
       - DB_CONNECTION=pgsql
       - DB_HOST=postgres
       - DB_PORT=5432
-      - DB_DATABASE=rihris_db
-      - DB_USERNAME=rihris_user
-      - DB_PASSWORD=rihris_password_secure
+      - DB_DATABASE=giggs_db
+      - DB_USERNAME=giggs_user
+      - DB_PASSWORD=giggs_password_secure
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - QUEUE_CONNECTION=redis
@@ -110,13 +110,13 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - rihris-network
+      - giggs-network
 
   scheduler:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: rihris-scheduler
+    container_name: giggs-scheduler
     restart: unless-stopped
     command: php artisan schedule:work
     working_dir: /var/www/html
@@ -127,9 +127,9 @@ services:
       - DB_CONNECTION=pgsql
       - DB_HOST=postgres
       - DB_PORT=5432
-      - DB_DATABASE=rihris_db
-      - DB_USERNAME=rihris_user
-      - DB_PASSWORD=rihris_password_secure
+      - DB_DATABASE=giggs_db
+      - DB_USERNAME=giggs_user
+      - DB_PASSWORD=giggs_password_secure
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - QUEUE_CONNECTION=redis
@@ -140,7 +140,7 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - rihris-network
+      - giggs-network
 
 volumes:
   pgdata:
@@ -149,6 +149,6 @@ volumes:
     driver: local
 
 networks:
-  rihris-network:
+  giggs-network:
     driver: bridge
 

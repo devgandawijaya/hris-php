@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: rihris-app-prod
+    container_name: giggs-app-prod
     restart: always
     working_dir: /var/www/html
     volumes:
@@ -14,9 +14,9 @@ services:
       - DB_CONNECTION=pgsql
       - DB_HOST=postgres
       - DB_PORT=5432
-      - DB_DATABASE=${DB_DATABASE:-rihris_db}
-      - DB_USERNAME=${DB_USERNAME:-rihris_user}
-      - DB_PASSWORD=${DB_PASSWORD:-rihris_password_secure}
+      - DB_DATABASE=${DB_DATABASE:-giggs_db}
+      - DB_USERNAME=${DB_USERNAME:-giggs_user}
+      - DB_PASSWORD=${DB_PASSWORD:-giggs_password_secure}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - QUEUE_CONNECTION=redis
@@ -27,11 +27,11 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - rihris-prod-network
+      - giggs-prod-network
 
   nginx:
     image: nginx:alpine
-    container_name: rihris-nginx-prod
+    container_name: giggs-nginx-prod
     restart: always
     ports:
       - "80:80"
@@ -43,29 +43,29 @@ services:
     depends_on:
       - app
     networks:
-      - rihris-prod-network
+      - giggs-prod-network
 
   postgres:
     image: postgres:16-alpine
-    container_name: rihris-postgres-prod
+    container_name: giggs-postgres-prod
     restart: always
     environment:
-      POSTGRES_DB: ${DB_DATABASE:-rihris_db}
-      POSTGRES_USER: ${DB_USERNAME:-rihris_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-rihris_password_secure}
+      POSTGRES_DB: ${DB_DATABASE:-giggs_db}
+      POSTGRES_USER: ${DB_USERNAME:-giggs_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-giggs_password_secure}
     volumes:
       - pgdata-prod:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-rihris_user} -d ${DB_DATABASE:-rihris_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-giggs_user} -d ${DB_DATABASE:-giggs_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - rihris-prod-network
+      - giggs-prod-network
 
   redis:
     image: redis:7-alpine
-    container_name: rihris-redis-prod
+    container_name: giggs-redis-prod
     restart: always
     volumes:
       - redisdata-prod:/data
@@ -75,13 +75,13 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - rihris-prod-network
+      - giggs-prod-network
 
   queue:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: rihris-queue-prod
+    container_name: giggs-queue-prod
     restart: always
     command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90
     volumes:
@@ -92,13 +92,13 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - rihris-prod-network
+      - giggs-prod-network
 
   scheduler:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: rihris-scheduler-prod
+    container_name: giggs-scheduler-prod
     restart: always
     command: php artisan schedule:work
     volumes:
@@ -109,7 +109,7 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - rihris-prod-network
+      - giggs-prod-network
 
 volumes:
   pgdata-prod:
@@ -117,6 +117,6 @@ volumes:
   app-storage:
 
 networks:
-  rihris-prod-network:
+  giggs-prod-network:
     driver: bridge
 

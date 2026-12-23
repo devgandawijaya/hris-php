@@ -81,6 +81,17 @@ class LoanController extends Controller
         return back()->with('success', "Pinjaman {$loan->loan_number} berhasil disetujui, dana telah dicairkan, dan jadwal angsuran telah dibentuk.");
     }
 
+    public function reject(Request $request, EmployeeLoan $loan): RedirectResponse
+    {
+        if ($loan->status !== 'pending') {
+            return back()->with('warning', "Pinjaman {$loan->loan_number} sudah diproses sebelumnya dan tidak dapat ditolak.");
+        }
+
+        $loan->update(['status' => 'rejected']);
+
+        return back()->with('success', "Permohonan pinjaman {$loan->loan_number} telah ditolak.");
+    }
+
     public function payInstallment(LoanInstallment $installment): RedirectResponse
     {
         try {

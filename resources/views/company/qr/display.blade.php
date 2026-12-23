@@ -25,7 +25,7 @@
                 <i data-lucide="layers" class="w-6 h-6"></i>
             </div>
             <div>
-                <h1 class="text-xl font-black tracking-tight">Ri<span class="text-red-500">HRIS</span> Kiosk Touchless</h1>
+                <h1 class="text-xl font-black tracking-tight">Gi<span class="text-red-500">ggs</span> Kiosk Touchless</h1>
                 <p class="text-xs text-slate-400 mt-0.5">{{ $kiosk->branch->name }} • {{ $kiosk->kiosk_name }}</p>
             </div>
         </div>
@@ -50,7 +50,7 @@
         <div class="space-y-2">
             <h2 class="text-lg font-bold text-white tracking-tight">Pindai QR Code Untuk Presensi</h2>
             <p class="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
-                Buka menu <strong>"Presensi Masuk / Pulang"</strong> di aplikasi RiHRIS ESS ponsel Anda, lalu arahkan kamera ke kode di atas.
+                Buka menu <strong>"Presensi Masuk / Pulang"</strong> di aplikasi Giggs ESS ponsel Anda, lalu arahkan kamera ke kode di atas.
             </p>
         </div>
     </div>

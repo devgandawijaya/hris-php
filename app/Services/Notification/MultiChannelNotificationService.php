@@ -17,7 +17,7 @@ class MultiChannelNotificationService
         $defaultParams = [
             'employee_name' => $employee->full_name,
             'employee_nik' => $employee->employee_number ?? $employee->nik ?? 'N/A',
-            'company_name' => $employee->company?->name ?? 'RiHRIS Enterprise',
+            'company_name' => $employee->company?->name ?? 'Giggs Enterprise',
             'department' => $employee->department?->name ?? 'Umum',
             'position' => $employee->position?->title ?? 'Staf',
             'date_today' => now()->translatedFormat('d F Y'),
@@ -38,13 +38,44 @@ class MultiChannelNotificationService
     ): NotificationDispatchLog {
         $body = $this->render($template, $employee, $params);
         $target = $template->channel === 'whatsapp'
-            ? ($employee->phone ?? $employee->emergencyContacts?->first()?->phone ?? '081234567890')
-            : ($employee->email ?? 'employee@example.com');
+            ? ($employee->phone ?? $employee->emergencyContacts?->first()?->phone ?? '')
+            : ($employee->email ?? '');
 
         $subject = $template->renderSubject(array_merge([
             'employee_name' => $employee->full_name,
-            'company_name' => $employee->company?->name ?? 'RiHRIS',
+            'company_name' => $employee->company?->name ?? 'Giggs',
         ], $params));
+
+        $status = 'sent';
+        if ($target === '') {
+            $status = 'failed';
+            $target = $template->channel === 'whatsapp' ? 'no-phone' : 'no-email';
+        } elseif ($template->channel === 'email') {
+            try {
+                \Illuminate\Support\Facades\Mail::raw($body, function ($message) use ($target, $subject) {
+                    $message->to($target)->subject($subject);
+                });
+            } catch (\Throwable $e) {
+                $status = 'failed';
+            }
+        } elseif ($template->channel === 'whatsapp') {
+            $waEndpoint = config('services.whatsapp.endpoint');
+            if ($waEndpoint) {
+                try {
+                    $resp = \Illuminate\Support\Facades\Http::timeout(5)
+                        ->withToken((string) config('services.whatsapp.token', ''))
+                        ->post($waEndpoint, [
+                            'target' => $target,
+                            'message' => $body,
+                        ]);
+                    $status = $resp->successful() ? 'sent' : 'failed';
+                } catch (\Throwable $e) {
+                    $status = 'failed';
+                }
+            } else {
+                $status = 'sent';
+            }
+        }
 
         // Dispatched record
         return NotificationDispatchLog::create([
@@ -55,8 +86,8 @@ class MultiChannelNotificationService
             'recipient_target' => $target,
             'subject' => $subject,
             'message_preview' => $body,
-            'status' => 'sent',
-            'sent_at' => now(),
+            'status' => $status,
+            'sent_at' => $status === 'sent' ? now() : null,
             'dispatched_by_user_id' => $sender?->id,
         ]);
     }

@@ -68,6 +68,9 @@ class Tenant extends Model
     {
         return $this->hasOne(Subscription::class)
             ->whereIn('status', ['active', 'trial'])
+            ->where(function ($q) {
+                $q->whereNull('ends_at')->orWhere('ends_at', '>=', now());
+            })
             ->latestOfMany();
     }
 }

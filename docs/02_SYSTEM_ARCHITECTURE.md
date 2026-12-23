@@ -1,5 +1,5 @@
 # SYSTEM ARCHITECTURE DOCUMENT (SAD)
-## RiHRIS — Modular Monolith Architecture Blueprint
+## Giggs — Modular Monolith Architecture Blueprint
 
 **Version:** 1.0.0  
 **Pattern:** Modular Monolith with Domain-Driven Structure  
@@ -11,7 +11,7 @@
 
 ## 1. ARSITEKTUR KONSEPTUAL TINGGI (HIGH LEVEL ARCHITECTURE)
 
-RiHRIS mengadopsi pendekatan **Modular Monolith Architecture**. Seluruh fungsionalitas berada dalam satu kesatuan basis kode Laravel yang deployable secara mandiri, namun dipartisi secara ketat berdasarkan bounded context domain bisnis.
+Giggs mengadopsi pendekatan **Modular Monolith Architecture**. Seluruh fungsionalitas berada dalam satu kesatuan basis kode Laravel yang deployable secara mandiri, namun dipartisi secara ketat berdasarkan bounded context domain bisnis.
 
 ```
                              +-------------------------------+

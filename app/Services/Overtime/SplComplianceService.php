@@ -22,8 +22,11 @@ class SplComplianceService
         $overtimeDate = Carbon::parse($data['overtime_date']);
         $startTime = Carbon::parse($data['start_time']);
         $endTime = Carbon::parse($data['end_time']);
+        if ($endTime->lessThanOrEqualTo($startTime)) {
+            $endTime->addDay();
+        }
 
-        // Calculate planned duration in hours
+        // Calculate planned duration in hours (supports overnight shifts)
         $diffMinutes = $startTime->diffInMinutes($endTime);
         $plannedHours = round($diffMinutes / 60, 2);
         if ($plannedHours <= 0) {
@@ -87,6 +90,12 @@ class SplComplianceService
      */
     public function approveOrder(OvertimeOrder $order, User $manager): OvertimeOrder
     {
+        if ($order->status !== 'pending_approval') {
+            throw ValidationException::withMessages([
+                'status' => ['SPL ini sudah diproses sebelumnya dan tidak dapat disetujui ulang.'],
+            ]);
+        }
+
         $order->update([
             'status' => 'approved',
             'manager_approved_by' => $manager->id,
@@ -101,6 +110,10 @@ class SplComplianceService
      */
     public function giveEmployeeConsent(OvertimeOrder $order): OvertimeOrder
     {
+        if ($order->employee_consented_at !== null) {
+            return $order;
+        }
+
         $order->update([
             'employee_consented_at' => now(),
         ]);
@@ -113,6 +126,18 @@ class SplComplianceService
      */
     public function verifyActualOvertime(OvertimeOrder $order, float $actualHours): OvertimeOrder
     {
+        if ($order->status === 'completed_verified') {
+            return $order;
+        }
+
+        if (!$order->is_day_off && $actualHours > self::MAX_DAILY_WORKDAY_HOURS) {
+            throw ValidationException::withMessages([
+                'actual_duration_hours' => [
+                    "Realisasi lembur hari kerja ({$actualHours} jam) melampaui batas maksimal 4 jam/hari (PP No. 35 Tahun 2021).",
+                ],
+            ]);
+        }
+
         $order->update([
             'actual_duration_hours' => $actualHours,
             'status' => 'completed_verified',

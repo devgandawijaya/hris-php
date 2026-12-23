@@ -41,6 +41,7 @@ class IntegrationController extends Controller
             'attendance:read' => 'Baca Log Presensi (GET /attendance)',
             'attendance:write' => 'Kirim Presensi Mesin Biometrik (POST /attendance, /bulk)',
             'departments:read' => 'Baca Data Departemen (GET /departments)',
+            'departments:write' => 'Tambah / Ubah Departemen (POST /departments)',
             'leave:read' => 'Baca Status Cuti (GET /leave/requests, /types)',
             'leave:write' => 'Ajukan Permohonan Cuti (POST /leave/requests)',
             'payroll:read' => 'Baca Ringkasan Payroll untuk ERP (GET /payroll/summary)',
@@ -65,6 +66,14 @@ class IntegrationController extends Controller
         $openApiSpec = $this->openApiService->getSpec();
 
         return view('company.integrations.openapi', compact('tenant', 'apiKeys', 'openApiSpec'));
+    }
+
+    public function mobileApi(): View
+    {
+        $tenant = $this->tenantManager->getTenant();
+        $mobileOpenApiSpec = app(\App\Services\Integration\MobileOpenApiService::class)->getSpec();
+
+        return view('company.integrations.mobile_api', compact('tenant', 'mobileOpenApiSpec'));
     }
 
     public function storeApiKey(Request $request): RedirectResponse
@@ -127,20 +136,29 @@ class IntegrationController extends Controller
     public function testWebhook(WebhookSubscription $webhook): RedirectResponse
     {
         $tenant = $this->tenantManager->getTenant();
+        if (!$webhook->is_active) {
+            return back()->with('error', "Webhook {$webhook->name} sedang tidak aktif.");
+        }
 
-        $deliveries = $this->webhookService->dispatch($tenant->id, 'ping.test', [
-            'message' => 'Uji coba pengiriman payload webhook dari platform RiHRIS Enterprise',
+        $events = $webhook->events ?? ['*'];
+        $testEvent = (in_array('*', $events, true) || in_array('ping.test', $events, true))
+            ? 'ping.test'
+            : ($events[0] ?? 'ping.test');
+
+        $deliveries = $this->webhookService->dispatch($tenant->id, $testEvent, [
+            'message' => 'Uji coba pengiriman payload webhook dari platform Giggs Enterprise',
+            'test_mode' => true,
             'tenant' => $tenant->name,
             'timestamp' => now()->toIso8601String(),
         ]);
 
         $matchedDelivery = collect($deliveries)->firstWhere('webhook_subscription_id', $webhook->id);
         if (!$matchedDelivery) {
-            return back()->with('error', "Webhook {$webhook->name} tidak aktif atau tidak berlangganan event uji coba (ping.test / *).");
+            return back()->with('error', "Webhook {$webhook->name} gagal mengirimkan event uji coba ({$testEvent}).");
         }
 
         if ($matchedDelivery->response_status >= 200 && $matchedDelivery->response_status < 300) {
-            return back()->with('success', "Event uji coba (ping.test) berhasil dikirim ke {$webhook->target_url} (HTTP {$matchedDelivery->response_status}).");
+            return back()->with('success', "Event uji coba ({$testEvent}) berhasil dikirim ke {$webhook->target_url} (HTTP {$matchedDelivery->response_status}).");
         }
 
         return back()->with('error', "Pengiriman uji coba ke {$webhook->target_url} gagal (HTTP {$matchedDelivery->response_status}): {$matchedDelivery->response_body}");

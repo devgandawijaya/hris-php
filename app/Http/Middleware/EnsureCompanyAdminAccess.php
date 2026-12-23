@@ -78,7 +78,7 @@ class EnsureCompanyAdminAccess
             return redirect()->route('login');
         }
 
-        if ($user->is_super_admin) {
+        if ($user->is_super_admin || session('impersonator_super_admin_id')) {
             return $next($request);
         }
 

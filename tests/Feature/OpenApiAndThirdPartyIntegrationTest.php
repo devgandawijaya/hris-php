@@ -89,7 +89,7 @@ class OpenApiAndThirdPartyIntegrationTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonPath('openapi', '3.1.0');
-        $response->assertJsonPath('info.title', 'RiHRIS Enterprise Open API');
+        $response->assertJsonPath('info.title', 'Giggs Enterprise Open API');
         $response->assertJsonStructure([
             'openapi',
             'info',
@@ -118,7 +118,7 @@ class OpenApiAndThirdPartyIntegrationTest extends TestCase
         $response = $this->actingAs($this->owner)->get('/integrations/openapi');
 
         $response->assertStatus(200);
-        $response->assertSee('RiHRIS Open API Developer Portal');
+        $response->assertSee('Giggs Open API Developer Portal');
         $response->assertSee('openapi.json');
         $response->assertSee('Konsol Pengujian API Interaktif');
     }
@@ -132,7 +132,7 @@ class OpenApiAndThirdPartyIntegrationTest extends TestCase
 
         // Invalid key -> 401
         $invalidKeyResponse = $this->withHeaders([
-            'X-API-KEY' => 'ri_live_invalid_fake_key_12345678',
+            'X-API-KEY' => 'giggs_live_invalid_fake_key_12345678',
         ])->getJson('/api/v1/employees');
         $invalidKeyResponse->assertStatus(401);
 

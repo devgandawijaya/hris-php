@@ -100,6 +100,25 @@ class PayrollProcessorService
     {
         $basicSalary = (float) $employee->basic_salary;
 
+        // 0. Mid-month Proration for employees joining after period start or exiting before period end
+        $periodStart = $period->start_date->copy()->startOfDay();
+        $periodEnd = $period->end_date->copy()->startOfDay();
+        $totalPeriodDays = max(1, $periodStart->diffInDays($periodEnd) + 1);
+        $effectiveStart = ($employee->join_date && $employee->join_date->greaterThan($periodStart) && $employee->join_date->lessThanOrEqualTo($periodEnd))
+            ? $employee->join_date->copy()->startOfDay()
+            : $periodStart;
+        $exitDateRaw = $employee->termination_date ?? $employee->resigned_date ?? null;
+        $exitCarbon = $exitDateRaw ? \Carbon\Carbon::parse($exitDateRaw)->startOfDay() : null;
+        $effectiveEnd = ($exitCarbon && $exitCarbon->lessThan($periodEnd) && $exitCarbon->greaterThanOrEqualTo($periodStart))
+            ? $exitCarbon
+            : $periodEnd;
+
+        if ($effectiveStart->greaterThan($periodStart) || $effectiveEnd->lessThan($periodEnd)) {
+            $activeDays = max(0, $effectiveStart->diffInDays($effectiveEnd) + 1);
+            $prorationRatio = min(1.0, $activeDays / $totalPeriodDays);
+            $basicSalary = round($basicSalary * $prorationRatio, 2);
+        }
+
         // 1. Reuse eager-loaded active salary components when available to prevent N+1 queries
         if ($employee->relationLoaded('salaryComponents')) {
             $components = $employee->salaryComponents->filter(fn ($c) => (bool) $c->is_active);
@@ -232,6 +251,75 @@ class PayrollProcessorService
             ];
         }
 
+        // 3c-2. Fetch active DPLK employee contribution if enrolled
+        $dplkEmployeeAmount = 0.0;
+        if (class_exists(\App\Models\DplkParticipation::class)) {
+            $dplk = \App\Models\DplkParticipation::query()
+                ->where('tenant_id', $period->tenant_id)
+                ->where('employee_id', $employee->id)
+                ->where('status', 'active')
+                ->first();
+            if ($dplk && (float) $dplk->employee_contribution_pct > 0) {
+                $dplkEmployeeAmount = round($bpjsBaseWage * ((float) $dplk->employee_contribution_pct / 100), 2);
+                if ($dplkEmployeeAmount > 0) {
+                    $customDeductionsTotal += $dplkEmployeeAmount;
+                    $itemizedDeductions[] = [
+                        'name' => 'Iuran Dana Pensiun (DPLK)',
+                        'amount' => $dplkEmployeeAmount,
+                    ];
+                }
+            }
+        }
+
+        // 3c-3. Deduct approved Unpaid Leave within this payroll period
+        $unpaidLeaveDays = (int) \App\Models\LeaveRequest::query()
+            ->where('tenant_id', $period->tenant_id)
+            ->where('employee_id', $employee->id)
+            ->where('status', 'approved')
+            ->whereBetween('start_date', [$period->start_date->format('Y-m-d'), $period->end_date->format('Y-m-d')])
+            ->whereHas('leaveType', fn ($q) => $q->where('is_paid', false))
+            ->sum('total_days');
+
+        if ($unpaidLeaveDays > 0 && $basicSalary > 0) {
+            $unpaidDeduction = round(($basicSalary / 22) * $unpaidLeaveDays, 2);
+            $customDeductionsTotal += $unpaidDeduction;
+            $itemizedDeductions[] = [
+                'name' => "Potongan Cuti Tanpa Upah ({$unpaidLeaveDays} hari)",
+                'amount' => $unpaidDeduction,
+            ];
+        }
+
+        // 3c-4. Deduct Employee Cooperative payroll-deducted transactions in this period
+        if (class_exists(\App\Models\CooperativeTransaction::class)) {
+            $coopDeduction = (float) \App\Models\CooperativeTransaction::query()
+                ->where('tenant_id', $period->tenant_id)
+                ->where('is_payroll_deducted', true)
+                ->whereBetween('transaction_date', [$period->start_date->format('Y-m-d'), $period->end_date->format('Y-m-d')])
+                ->whereHas('member', fn ($q) => $q->where('employee_id', $employee->id))
+                ->sum('amount');
+
+            if ($coopDeduction > 0) {
+                $customDeductionsTotal += $coopDeduction;
+                $itemizedDeductions[] = [
+                    'name' => 'Potongan Koperasi Karyawan',
+                    'amount' => $coopDeduction,
+                ];
+            }
+        }
+
+        // 3c-5. Include approved Flex Benefit claims for disbursement
+        if (class_exists(\App\Models\FlexBenefitClaim::class)) {
+            $flexPayout = (float) \App\Models\FlexBenefitClaim::query()
+                ->where('tenant_id', $period->tenant_id)
+                ->where('employee_id', $employee->id)
+                ->where('status', 'approved')
+                ->whereBetween('claim_date', [$period->start_date->format('Y-m-d'), $period->end_date->format('Y-m-d')])
+                ->sum('claim_amount');
+            if ($flexPayout > 0) {
+                $reimbursementPay += $flexPayout;
+            }
+        }
+
         // 3d. Fetch Taxable Fringe Benefits / Pajak Natura (PMK 66/2023)
         $taxableNatura = (float) FringeBenefit::query()
             ->where('tenant_id', $period->tenant_id)
@@ -260,14 +348,30 @@ class PayrollProcessorService
         $bpjsKesEmployer = $bpjsResult['bpjs_kes_employer'];
 
         // 5. Gross Salary = Basic Salary + All Allowances + Overtime Pay
+        // Per PP 58/2023 & PMK 168/2023, employer-paid JKK, JKM, and BPJS Kesehatan are taxable objects for PPh 21 TER
         $grossSalary = $basicSalary + $allowancesTotal + $overtimePay;
-        $taxableGrossSalary = $grossSalary + $taxableNatura;
+        $taxableEmployerBpjs = (float) ($bpjsResult['jkk_employer'] ?? 0)
+            + (float) ($bpjsResult['jkm_employer'] ?? 0)
+            + (float) $bpjsKesEmployer;
+        $taxableGrossSalary = $grossSalary + $taxableNatura + $taxableEmployerBpjs;
 
         // 6. PPh 21 TER Calculation (PP 58/2023 & PMK 168/2023 + PMK 66/2023 Natura)
+        // In December (Masa Pajak Terakhir), apply TaxReconciliation adjustment if already reconciled
         $ptkpStatus = $employee->tax_ptkp_status ?: 'TK/0';
-        $hasNpwp = !empty($employee->npwp);
+        $hasNpwp = !empty($employee->npwp) || !empty($employee->nik_ktp);
         $taxResult = $this->pph21Calculator->calculateMonthly($taxableGrossSalary, $ptkpStatus, $hasNpwp);
         $pph21Tax = $taxResult['tax'];
+
+        if ((int) $period->start_date->format('n') === 12) {
+            $decemberRecon = \App\Models\TaxReconciliation::query()
+                ->where('tenant_id', $period->tenant_id)
+                ->where('employee_id', $employee->id)
+                ->where('tax_year', (int) $period->start_date->format('Y'))
+                ->first();
+            if ($decemberRecon !== null && $decemberRecon->pph21_december_tax !== null) {
+                $pph21Tax = max(0.0, (float) $decemberRecon->pph21_december_tax);
+            }
+        }
 
         // 7. Deductions total (excluding tax, separated for clean reporting)
         $deductionsTotal = $bpjsTkEmployee + $bpjsKesEmployee + $customDeductionsTotal;

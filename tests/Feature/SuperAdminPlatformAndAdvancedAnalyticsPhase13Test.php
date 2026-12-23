@@ -56,7 +56,7 @@ class SuperAdminPlatformAndAdvancedAnalyticsPhase13Test extends TestCase
 
         // 2. Setup Super Admin
         $this->superAdmin = User::firstOrCreate(
-            ['email' => 'superadmin.phase13@rihris.id'],
+            ['email' => 'superadmin.phase13@giggs.id'],
             [
                 'name' => 'Super Administrator Platform',
                 'password' => bcrypt('password123'),

@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 17: ALIH DAYA (OUTSOURCING PP NO. 35/2021 & TUPE), PERJANJIAN KERJA BERSAMA (PKB UU NO. 21/2000), SATGAS PPKS & RAMAH PEREMPUAN (KEPMENAKER NO. 88/2023), PENSIUN DINI (VSS) & DPLK (UU NO. 4/2023 P2SK), SERTA PEMAGANGAN DALAM NEGERI (PERMENAKER NO. 6/2020)
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Platform Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Platform Indonesia  
 **Modul:**  
 1. Tata Kelola Alih Daya / Outsourcing Berbadan Hukum PT (PP No. 35/2021 BAB IV, NIB OSS Kemnaker, Verifikasi Upah UMK & BPJS, serta Jaminan TUPE Putusan MK No. 27/PUU-IX/2011)  
 2. Serikat Pekerja / Buruh & Perundingan Perjanjian Kerja Bersama (PKB) (UU No. 21/2000, Batas Kuota Keterwakilan >50% Pasal 119 UU 13/2003, Batas 30 Hari Kerja Permenaker No. 28/2014, dan Check-Off System)  
@@ -13,7 +13,7 @@
 
 ## 1. DESKRIPSI & LANDASAN HUKUM INDONESIA
 
-Fase 17 mengokohkan arsitektur enterprise RiHRIS pada domain kemitraan penyedia jasa pekerja eksternal, perundingan hubungan industrial kolektif serikat buruh, ruang kerja inklusif & aman bagi perempuan, rasionalisasi tenaga kerja sukarela yang humanis, dan akselerasi regenerasi keahlian vokasi melalui pemagangan nasional:
+Fase 17 mengokohkan arsitektur enterprise Giggs pada domain kemitraan penyedia jasa pekerja eksternal, perundingan hubungan industrial kolektif serikat buruh, ruang kerja inklusif & aman bagi perempuan, rasionalisasi tenaga kerja sukarela yang humanis, dan akselerasi regenerasi keahlian vokasi melalui pemagangan nasional:
 
 ### 1.1 Alih Daya / Outsourcing & Jaminan TUPE (PP No. 35/2021 BAB IV & Putusan MK No. 27/PUU-IX/2011)
 - **Dasar Hukum**:

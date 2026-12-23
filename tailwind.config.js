@@ -25,7 +25,7 @@ export default {
                     info: '#2563EB',
                     danger: '#DC2626',
                 },
-                rihris: {
+                giggs: {
                     50: '#FEF2F2',
                     100: '#FEE2E2',
                     200: '#FECACA',

@@ -9,7 +9,7 @@ $routes = app('router')->getRoutes();
 
 // Test as Owner
 $owner = App\Models\User::where('email', 'owner@solusidigital.id')->first();
-$superAdmin = App\Models\User::where('email', 'superadmin@rihris.id')->first();
+$superAdmin = App\Models\User::where('email', 'superadmin@giggs.id')->first();
 $employee = App\Models\User::where('email', 'budi@solusidigital.id')->first();
 
 echo "Testing all parameterless GET routes...\n\n";

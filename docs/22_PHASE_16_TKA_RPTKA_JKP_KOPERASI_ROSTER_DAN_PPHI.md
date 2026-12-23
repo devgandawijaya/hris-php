@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 16: TKA & RPTKA KEMNAKER (PP NO. 34/2021), KLAIM JKP BPJS KETENAGAKERJAAN (PP NO. 37/2021), KOPERASI KARYAWAN & SIMPAN PINJAM (UU NO. 25/1992), CONTINUOUS SHIFT ROSTER 24/7 (KEPMENAKERTRANS NO. 233/2003), DAN MEDIASI TRIPARTIT PPHI (UU NO. 2/2004)
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Platform Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Platform Indonesia  
 **Modul:**  
 1. Pengawasan Tenaga Kerja Asing (TKA) & Pengesahan RPTKA Kemnaker (PP No. 34/2021, DKPTKA USD 100/bulan, TKI Pendamping & Blokir Jabatan Personalia)  
 2. Sertifikasi Manfaat Jaminan Kehilangan Pekerjaan (JKP BPJS Ketenagakerjaan & PP No. 37/2021, Plafon Upah Rp 5 Juta, Manfaat 45% & 25%, Integrasi SiapKerja)  

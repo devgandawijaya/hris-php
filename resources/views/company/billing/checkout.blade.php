@@ -11,7 +11,7 @@
         </a>
         <div>
             <h1 class="text-2xl font-bold text-slate-800">Checkout Pembayaran SaaS</h1>
-            <p class="text-sm text-slate-500 mt-0.5">Sistem Pembayaran Otomatis RiHRIS didukung oleh Midtrans Payment Gateway.</p>
+            <p class="text-sm text-slate-500 mt-0.5">Sistem Pembayaran Otomatis Giggs didukung oleh Midtrans Payment Gateway.</p>
         </div>
     </div>
 

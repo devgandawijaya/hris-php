@@ -120,6 +120,10 @@ class BusinessTripService
                 $lockedOrder->approved_by = $approver->id;
                 $lockedOrder->approved_at = now();
                 $lockedOrder->rejection_reason = $reason ?? 'Tidak disetujui atasan.';
+
+                $lockedOrder->advances()
+                    ->where('status', 'pending')
+                    ->update(['status' => 'rejected']);
             }
 
             $lockedOrder->save();

@@ -35,6 +35,16 @@ class EnsurePlanFeatureAccess
             abort(403, 'Ruang kerja perusahaan aktif tidak ditemukan. Silakan masuk kembali.');
         }
 
+        if ($request->user()?->is_super_admin || session('impersonator_super_admin_id')) {
+            return $next($request);
+        }
+
+        // Allow full evaluation during active 14-day free trial or when no subscription plan is attached
+        $plan = $this->planGatingService->getPlan($tenant);
+        if ($plan === null || $tenant->status === 'trial' || $tenant->activeSubscription?->status === 'trial') {
+            return $next($request);
+        }
+
         if (!$this->planGatingService->hasFeature($tenant, $featureKey)) {
             if ($request->expectsJson()) {
                 return response()->json([

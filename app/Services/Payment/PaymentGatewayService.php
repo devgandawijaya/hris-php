@@ -43,9 +43,43 @@ class PaymentGatewayService
         $orderId = 'ORDER-' . $invoice->invoice_number . '-' . time() . '-' . strtoupper(bin2hex(random_bytes(2)));
         $grossAmount = (float) ($invoice->total_amount > 0 ? $invoice->total_amount : $invoice->amount);
 
-        // Simulated Snap token and payment url for sandbox/production
+        // Call real Midtrans Snap API when server_key is configured outside testing; otherwise use sandbox simulation
         $snapToken = 'SNAP-' . strtoupper(bin2hex(random_bytes(16)));
-        $paymentUrl = "https://app.sandbox.midtrans.com/snap/v2/vtweb/{$snapToken}";
+        $isProdMidtrans = (bool) config('services.midtrans.is_production', false);
+        $snapBase = $isProdMidtrans ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com';
+        $paymentUrl = "{$snapBase}/snap/v2/vtweb/{$snapToken}";
+
+        $serverKey = config('services.midtrans.server_key');
+        if ($gateway === 'midtrans' && !empty($serverKey) && !app()->environment('testing')) {
+            try {
+                $response = \Illuminate\Support\Facades\Http::timeout(10)
+                    ->withBasicAuth($serverKey, '')
+                    ->acceptJson()
+                    ->post("{$snapBase}/snap/v1/transactions", [
+                        'transaction_details' => [
+                            'order_id' => $orderId,
+                            'gross_amount' => (int) round($grossAmount),
+                        ],
+                        'item_details' => [
+                            [
+                                'id' => $invoice->invoice_number,
+                                'price' => (int) round($grossAmount),
+                                'quantity' => 1,
+                                'name' => 'Giggs SaaS Subscription - ' . ($invoice->subscription?->plan?->name ?? 'Enterprise Plan'),
+                            ],
+                        ],
+                    ]);
+                if ($response->successful() && $response->json('token')) {
+                    $snapToken = (string) $response->json('token');
+                    $paymentUrl = (string) ($response->json('redirect_url') ?: "{$snapBase}/snap/v2/vtweb/{$snapToken}");
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Midtrans Snap API request failed; falling back to local sandbox token', [
+                    'order_id' => $orderId,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
 
         $transaction = PaymentGatewayTransaction::create([
             'tenant_id' => $invoice->tenant_id,
@@ -63,7 +97,7 @@ class PaymentGatewayService
                         'id' => $invoice->invoice_number,
                         'price' => $grossAmount,
                         'quantity' => 1,
-                        'name' => 'RiHRIS SaaS Subscription - ' . ($invoice->subscription?->plan?->name ?? 'Enterprise Plan'),
+                        'name' => 'Giggs SaaS Subscription - ' . ($invoice->subscription?->plan?->name ?? 'Enterprise Plan'),
                     ]
                 ],
             ],

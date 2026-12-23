@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 18: CAFETERIA PLAN / FLEXIBLE BENEFITS, TUNJANGAN HARI RAYA (THR) STATUTORI & DENDA H-7 (PERMENAKER NO. 6/2016 JO. PP 58/2023), ESOP / RSU LONG-TERM INCENTIVES (UU NO. 40/2007), ASURANSI KOMERSIAL COB BPJS KESEHATAN (PERPRES NO. 82/2018), SERTA P2K3 & PELAPORAN TRIWULAN DISNAKER (PERMENAKER NO. 04/1987)
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Platform Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Platform Indonesia  
 **Modul:**  
 1. Cafeteria Plan / Flexible Benefits & Plafon Poin Kesejahteraan (UU No. 13/2003 Pasal 100 & PMK 66/2023 Natura/Kenikmatan)  
 2. Perhitungan THR Statutori, Denda Keterlambatan 5% H-7, & Pajak TER PPh 21 (Permenaker No. 6/2016 jo. PP 58/2023 & PMK 168/2023)  
@@ -13,7 +13,7 @@
 
 ## 1. DESKRIPSI & LANDASAN HUKUM INDONESIA
 
-Fase 18 melengkapi arsitektur kompensasi & kepatuhan statutori enterprise RiHRIS dengan mekanisme benefit fleksibel modern, kepatuhan pembayaran THR keagamaan sesuai regulasi ketenagakerjaan, program kepemilikan saham untuk talenta kunci, efisiensi pembiayaan kesehatan melalui sinergi BPJS Kesehatan dan asuransi komersial, serta kelembagaan K3 formal yang terafiliasi dengan Dinas Tenaga Kerja setempat:
+Fase 18 melengkapi arsitektur kompensasi & kepatuhan statutori enterprise Giggs dengan mekanisme benefit fleksibel modern, kepatuhan pembayaran THR keagamaan sesuai regulasi ketenagakerjaan, program kepemilikan saham untuk talenta kunci, efisiensi pembiayaan kesehatan melalui sinergi BPJS Kesehatan dan asuransi komersial, serta kelembagaan K3 formal yang terafiliasi dengan Dinas Tenaga Kerja setempat:
 
 ### 1.1 Cafeteria Plan / Flexible Benefits (UU No. 13/2003 Pasal 100 & PMK 66/2023)
 - **Dasar Hukum**:
@@ -199,7 +199,7 @@ Pengujian otomatis komprehensif tertulis pada [`tests/Feature/AdvancedEnterprise
 
 ## 6. STATUS ROADMAP ENTERPRISE PLATFORM (20 FASE)
 
-Dengan diselesaikannya **Phase 18**, platform RiHRIS telah menuntaskan **18 dari 20 Fase** pada *master enterprise blueprint*:
+Dengan diselesaikannya **Phase 18**, platform Giggs telah menuntaskan **18 dari 20 Fase** pada *master enterprise blueprint*:
 - **Phase 1 - 15**: Core HR, Tenancy, Payroll, BPJS, PPh 21 TER, Talenta, K3 Insiden, LKS Bipartit, dan Audit Disabilitas.
 - **Phase 16**: TKA & RPTKA, JKP BPJS Ketenagakerjaan, Koperasi Karyawan, Pola Shift Khusus 24/7, dan Mediasi Tripartit PPHI (UU 2/2004).
 - **Phase 17**: Alih Daya & TUPE (PP 35/2021), Serikat Pekerja & PKB (UU 21/2000), Satgas PPKS & Fasilitas Ramah Perempuan (Kepmenaker 88/2023), Pensiun Dini (VSS) & DPLK (UU 4/2023), serta Pemagangan Terstruktur (Permenaker 6/2020).

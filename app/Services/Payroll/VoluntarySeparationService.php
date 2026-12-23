@@ -133,11 +133,12 @@ class VoluntarySeparationService
 
             $program->increment('approved_applicants_count');
 
-            // Synchronize employee lifecycle so approved VSS employees do not stay active on payroll
+            // Synchronize employee lifecycle: mark resigned immediately only if effective date is today or earlier
             $employee = $lockedApp->employee;
             if ($employee && $employee->status === 'active') {
+                $isEffectiveNow = Carbon::parse($settlementDate)->lessThanOrEqualTo(Carbon::today());
                 $employee->update([
-                    'status' => 'resigned',
+                    'status' => $isEffectiveNow ? 'resigned' : $employee->status,
                     'resigned_date' => $settlementDate,
                     'termination_date' => $settlementDate,
                     'end_date' => $settlementDate,

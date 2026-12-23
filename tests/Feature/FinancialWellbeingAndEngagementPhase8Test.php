@@ -68,19 +68,19 @@ class FinancialWellbeingAndEngagementPhase8Test extends TestCase
             'name' => 'Dewi Lestari, S.E.',
             'email' => 'dewi@mandirifinansial.id',
             'password' => bcrypt('password123'),
-            'role_id' => $hrRole->id,
-            'is_super_admin' => false,
+            'active_tenant_id' => $this->tenant->id,
         ]);
-        $this->hrUser->tenants()->attach($this->tenant->id);
+        $this->hrUser->tenants()->attach($this->tenant->id, ['role_id' => $hrRole->id, 'is_owner' => false]);
+        $this->hrUser->assignRole($hrRole, $this->tenant->id);
 
         $this->empUser = User::create([
             'name' => 'Rizki Pratama',
             'email' => 'rizki@mandirifinansial.id',
             'password' => bcrypt('password123'),
-            'role_id' => $empRole->id,
-            'is_super_admin' => false,
+            'active_tenant_id' => $this->tenant->id,
         ]);
-        $this->empUser->tenants()->attach($this->tenant->id);
+        $this->empUser->tenants()->attach($this->tenant->id, ['role_id' => $empRole->id, 'is_owner' => false]);
+        $this->empUser->assignRole($empRole, $this->tenant->id);
 
         $this->employee = Employee::withoutGlobalScopes()->create([
             'tenant_id' => $this->tenant->id,

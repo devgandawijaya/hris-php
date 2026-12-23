@@ -458,7 +458,7 @@ class EmployeeDashboardController extends Controller
             'reason' => 'required|string|max:500',
         ]);
 
-        OvertimeRequest::create([
+        $ot = OvertimeRequest::create([
             'tenant_id' => $employee->tenant_id,
             'employee_id' => $employee->id,
             'date' => $validated['date'],
@@ -468,6 +468,11 @@ class EmployeeDashboardController extends Controller
             'status' => 'pending',
             'calculated_pay' => 0.00,
         ]);
+
+        try {
+            app(\App\Services\Workflow\WorkflowEngineService::class)->initiateApproval($ot, 'overtime');
+        } catch (\Throwable $e) {
+        }
 
         return back()->with('success', 'Surat Perintah Lembur (SPL) berhasil diajukan ke atasan.');
     }
@@ -490,7 +495,7 @@ class EmployeeDashboardController extends Controller
             'receipt' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
         ]);
 
-        $this->reimbursementService->submitClaim(
+        $claim = $this->reimbursementService->submitClaim(
             $employee,
             $validated['category'],
             $validated['title'],
@@ -499,6 +504,11 @@ class EmployeeDashboardController extends Controller
             $validated['description'] ?? null,
             $request->file('receipt')
         );
+
+        try {
+            app(\App\Services\Workflow\WorkflowEngineService::class)->initiateApproval($claim, 'reimbursement');
+        } catch (\Throwable $e) {
+        }
 
         return back()->with('success', 'Pengajuan reimbursement berhasil dikirim dan menunggu persetujuan.');
     }

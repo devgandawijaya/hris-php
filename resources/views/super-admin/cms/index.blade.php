@@ -286,7 +286,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Website / Brand</label>
-                        <input type="text" name="site_name" value="{{ $settings['site_name'] ?? 'RiHRIS' }}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-800">
+                        <input type="text" name="site_name" value="{{ $settings['site_name'] ?? 'Giggs' }}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-800">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Tagline Singkat</label>

@@ -53,6 +53,10 @@ class BankDisbursalController extends Controller
 
         $period = PayrollPeriod::findOrFail($validated['payroll_period_id']);
 
+        if (!in_array($period->status, ['approved', 'paid'], true)) {
+            return back()->with('error', 'Batch transfer perbankan hanya dapat dibuat dari periode payroll yang sudah disetujui (approved) atau dibayar (paid).');
+        }
+
         $batch = $this->disbursalService->generateDisbursalBatch(
             $period,
             $validated['bank_target'],

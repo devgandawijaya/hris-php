@@ -2,7 +2,7 @@
 set -e
 
 echo "================================================================"
-echo "              RiHRIS - SaaS HR Platform Runner"
+echo "              Giggs - SaaS HR Platform Runner"
 echo "================================================================"
 echo ""
 
@@ -31,7 +31,7 @@ echo "[3/6] Membangun dan menjalankan kontainer Docker..."
 $COMPOSE up -d --build
 
 echo "Menunggu PostgreSQL siap..."
-until $COMPOSE exec -T postgres pg_isready -U rihris_user -d rihris_db &> /dev/null; do
+until $COMPOSE exec -T postgres pg_isready -U giggs_user -d giggs_db &> /dev/null; do
     sleep 2
 done
 
@@ -72,14 +72,14 @@ $COMPOSE exec -T nginx nginx -s reload &> /dev/null || true
 
 echo ""
 echo "================================================================"
-echo "        APLIKASI RIHRIS BERHASIL DIJALANKAN DENGAN SUKSES!      "
+echo "        APLIKASI GIGGS BERHASIL DIJALANKAN DENGAN SUKSES!      "
 echo "================================================================"
 echo "Akses Web:"
 echo "- Landing Page : http://localhost:8080"
 echo "- Login Portal : http://localhost:8080/login"
 echo ""
 echo "Kredensial Login Demo:"
-echo "- Super Admin : superadmin@rihris.id   / Password123#"
+echo "- Super Admin : superadmin@giggs.id   / Password123#"
 echo "- Owner       : owner@solusidigital.id / Password123#"
 echo "- HR Manager  : hr@solusidigital.id    / Password123#"
 echo "- Employee    : budi@solusidigital.id  / Password123#"

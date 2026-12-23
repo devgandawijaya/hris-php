@@ -64,6 +64,12 @@ class DisciplinaryController extends Controller
         return back()->with('success', "Surat Peringatan ({$warning->letter_number}) berhasil diterbitkan untuk {$employee->full_name}. Masa berlaku aktif 6 bulan.");
     }
 
+    public function print(EmployeeWarning $warning): View
+    {
+        $warning->load(['employee.department', 'employee.position', 'employee.company', 'authorizedBy']);
+        return view('company.disciplinary.print', compact('warning'));
+    }
+
     public function revoke(Request $request, EmployeeWarning $warning): RedirectResponse
     {
         $validated = $request->validate([

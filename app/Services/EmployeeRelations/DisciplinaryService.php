@@ -43,6 +43,10 @@ class DisciplinaryService
      */
     public function revokeWarning(EmployeeWarning $warning, ?string $reason = null): EmployeeWarning
     {
+        if ($warning->status !== 'active') {
+            return $warning;
+        }
+
         $note = "Dicabut: " . ($reason ?? 'Pemulihan performa');
         $warning->update([
             'status' => 'revoked',

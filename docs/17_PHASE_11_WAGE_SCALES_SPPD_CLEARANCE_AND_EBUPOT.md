@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 11: STRUKTUR & SKALA UPAH (PERMENAKER 1/2017), SPPD BISNIS, CLEARANCE OFFBOARDING & E-BUPOT 21/26
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Modul:** Struktur dan Skala Upah Resmi Permenaker No. 1/2017 & Compa-Ratio, Surat Perintah Perjalanan Dinas (SPPD) & Rekonsiliasi Settlement Uang Muka, Matriks Offboarding Clearance 4 Pilar & Surat Pengalaman Kerja (Paklaring) KUHPerdata Pasal 1603p, Generator Formulir 1721-A1 & e-Bupot 21/26 (PER-2/PJ/2024), serta Bagan Struktur Organisasi Interaktif.  
 **Status Implementasi:** Production Ready (Completed)
 

@@ -663,7 +663,7 @@ class DemoCompanySeeder extends Seeder
 
         // KPI for Budi
         KpiGoal::withoutGlobalScopes()->firstOrCreate(
-            ['tenant_id' => $tenant->id, 'employee_id' => $employeeBudi->id, 'title' => 'Uptime & Keandalan Server Platform RiHRIS'],
+            ['tenant_id' => $tenant->id, 'employee_id' => $employeeBudi->id, 'title' => 'Uptime & Keandalan Server Platform Giggs'],
             [
                 'performance_cycle_id' => $cycle->id,
                 'type' => 'kpi',
@@ -834,8 +834,8 @@ class DemoCompanySeeder extends Seeder
         ApiKey::withoutGlobalScopes()->firstOrCreate(
             ['tenant_id' => $tenant->id, 'name' => 'Mesin Presensi RFID Lobby Lt. 18'],
             [
-                'key_prefix' => 'ri_live_',
-                'key_hash' => hash('sha256', 'ri_live_demobiometrickey1234567890'),
+                'key_prefix' => 'giggs_live_',
+                'key_hash' => hash('sha256', 'giggs_live_demobiometrickey1234567890'),
                 'permissions' => ['attendance:read', 'attendance:write'],
                 'is_active' => true,
             ]
@@ -877,13 +877,10 @@ class DemoCompanySeeder extends Seeder
             'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0',
         ]);
 
-        CompanyIpWhitelist::withoutGlobalScopes()->firstOrCreate(
-            ['tenant_id' => $tenant->id, 'ip_address' => '180.252.12.8'],
-            [
-                'label' => 'Kantor Pusat Menara Mandiri Lt. 18',
-                'is_active' => true,
-            ]
-        );
+        // Akun demo tidak mengaktifkan IP Whitelist secara default agar mudah diakses dari jaringan mana saja
+        CompanyIpWhitelist::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->delete();
 
         // 26. Phase 6: Employee Relations & Disciplinary (SP1)
         EmployeeWarning::withoutGlobalScopes()->firstOrCreate(
@@ -1257,7 +1254,7 @@ class DemoCompanySeeder extends Seeder
                 'current_holder_employee_id' => $employeeBudi->id,
                 'criticality_level' => 'critical',
                 'emergency_replacement_plan' => 'Jika Lead Engineer berhalangan tetap, koordinasi arsitektur sementara dipegang oleh Senior Consultant hingga suksesor siap.',
-                'notes' => 'Posisi kunci kelangsungan platform RiHRIS dan stabilitas infrastruktur SaaS.',
+                'notes' => 'Posisi kunci kelangsungan platform Giggs dan stabilitas infrastruktur SaaS.',
                 'status' => 'active',
             ]
         );
@@ -1462,7 +1459,7 @@ class DemoCompanySeeder extends Seeder
                 ['tenant_id' => $tenant->id, 'branch_id' => $branchJkt->id, 'kiosk_name' => 'Kios Lobby Gedung Utama'],
                 [
                     'secret_token' => 'sec_kiosk_jkt_lobby_2026_demo_token',
-                    'current_qr_code' => 'RIHRIS-KIOSK:' . $branchJkt->id . ':sec_kiosk_jkt_lobby_2026_demo_token:' . time(),
+                    'current_qr_code' => 'GIGGS-KIOSK:' . $branchJkt->id . ':sec_kiosk_jkt_lobby_2026_demo_token:' . time(),
                     'qr_refreshed_at' => now(),
                     'is_active' => true,
                 ]
@@ -3025,7 +3022,7 @@ class DemoCompanySeeder extends Seeder
                     'rpo_target_achieved' => true,
                     'rto_target_achieved' => true,
                     'audit_summary' => 'Simulasi pemadaman total datacenter Jakarta. Failover ke cluster Singapore tuntas dalam 175 detik tanpa kehilangan data record.',
-                    'lead_auditor_name' => 'Tim Infrastruktur & SecOps Cloud RiHRIS',
+                    'lead_auditor_name' => 'Tim Infrastruktur & SecOps Cloud Giggs',
                     'status' => 'passed',
                 ]
             );

@@ -99,6 +99,45 @@ class LeaveApiController extends Controller
         $end = strtotime($validated['end_date']);
         $days = (int) round(($end - $start) / (60 * 60 * 24)) + 1;
 
+        // Prevent overlapping pending/approved leave requests
+        $hasOverlap = LeaveRequest::where('tenant_id', $tenant->id)
+            ->where('employee_id', $employee->id)
+            ->whereIn('status', ['pending', 'approved'])
+            ->where(function ($q) use ($validated) {
+                $q->whereBetween('start_date', [$validated['start_date'], $validated['end_date']])
+                  ->orWhereBetween('end_date', [$validated['start_date'], $validated['end_date']])
+                  ->orWhere(function ($q2) use ($validated) {
+                      $q2->where('start_date', '<=', $validated['start_date'])
+                         ->where('end_date', '>=', $validated['end_date']);
+                  });
+            })
+            ->exists();
+
+        if ($hasOverlap) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tanggal cuti bertabrakan dengan pengajuan cuti lain yang masih aktif atau sudah disetujui.',
+            ], 422);
+        }
+
+        // Check annual leave quota if leave type enforces days_allowed
+        if ($leaveType->days_allowed > 0) {
+            $usedDays = (int) LeaveRequest::where('tenant_id', $tenant->id)
+                ->where('employee_id', $employee->id)
+                ->where('leave_type_id', $leaveType->id)
+                ->whereIn('status', ['pending', 'approved'])
+                ->whereYear('start_date', date('Y', $start))
+                ->sum('total_days');
+
+            if (($usedDays + $days) > $leaveType->days_allowed) {
+                $remaining = max(0, $leaveType->days_allowed - $usedDays);
+                return response()->json([
+                    'success' => false,
+                    'message' => "Saldo cuti {$leaveType->name} tidak mencukupi (sisa {$remaining} hari, diajukan {$days} hari).",
+                ], 422);
+            }
+        }
+
         $leaveRequest = LeaveRequest::create([
             'tenant_id' => $tenant->id,
             'employee_id' => $employee->id,
@@ -109,6 +148,11 @@ class LeaveApiController extends Controller
             'reason' => $validated['reason'],
             'status' => 'pending',
         ]);
+
+        try {
+            app(\App\Services\Workflow\WorkflowEngineService::class)->initiateApproval($leaveRequest, 'leave');
+        } catch (\Throwable $e) {
+        }
 
         return response()->json([
             'success' => true,

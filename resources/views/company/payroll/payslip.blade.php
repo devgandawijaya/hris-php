@@ -266,7 +266,7 @@
 
         <!-- Official Footer Note -->
         <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
-            <span>Dokumen ini sah dan diterbitkan secara digital oleh sistem RiHRIS.</span>
+            <span>Dokumen ini sah dan diterbitkan secara digital oleh sistem Giggs.</span>
             <span>Verifikasi ID: #PAY-{{ str_pad($payroll->id, 8, '0', STR_PAD_LEFT) }}-{{ strtoupper(substr(md5($payroll->id . $payroll->created_at), 0, 6)) }}</span>
         </div>
 

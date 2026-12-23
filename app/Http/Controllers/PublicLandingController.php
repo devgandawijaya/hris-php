@@ -73,7 +73,7 @@ class PublicLandingController extends Controller
 
         CmsContactMessage::create($validated);
 
-        return back()->with('success', 'Terima kasih! Pesan dan permohonan demo Anda telah kami terima. Tim konsultan RiHRIS akan segera menghubungi Anda.');
+        return back()->with('success', 'Terima kasih! Pesan dan permohonan demo Anda telah kami terima. Tim konsultan Giggs akan segera menghubungi Anda.');
     }
 }
 

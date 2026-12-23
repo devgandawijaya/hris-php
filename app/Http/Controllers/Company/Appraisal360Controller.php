@@ -61,9 +61,12 @@ class Appraisal360Controller extends Controller
     {
         $tenant = $this->tenantManager->getTenant();
 
+        $isSelf = $request->input('rater_relationship') === 'self';
         $validated = $request->validate([
             'subject_employee_id' => 'required|exists:employees,id',
-            'reviewer_employee_id' => 'required|exists:employees,id|different:subject_employee_id',
+            'reviewer_employee_id' => $isSelf
+                ? 'required|exists:employees,id|same:subject_employee_id'
+                : 'required|exists:employees,id|different:subject_employee_id',
             'rater_relationship' => 'required|in:supervisor,peer,subordinate,self',
             'review_cycle_id' => 'nullable|exists:performance_cycles,id',
             'is_anonymous' => 'nullable|boolean',

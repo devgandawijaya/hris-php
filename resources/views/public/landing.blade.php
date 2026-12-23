@@ -150,7 +150,7 @@
                                 </div>
                                 <span class="text-xs font-mono text-slate-400 flex items-center gap-1.5">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                                    RiHRIS Cloud Core v2.4
+                                    Giggs Cloud Core v2.4
                                 </span>
                             </div>
 
@@ -344,7 +344,7 @@
                 </div>
             @empty
                 <div class="text-center w-full py-16">
-                    <h1 class="text-4xl font-extrabold text-slate-900">RiHRIS SaaS Indonesia</h1>
+                    <h1 class="text-4xl font-extrabold text-slate-900">Giggs SaaS Indonesia</h1>
                     <p class="mt-4 text-slate-600">Platform Human Resource Information System Modern Terintegrasi Regulasi Indonesia.</p>
                 </div>
             @endforelse
@@ -424,7 +424,7 @@
                     Coba Akun Demo Langsung (4 Peran Lengkap)
                 </h2>
                 <p class="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">
-                    Jelajahi fungsionalitas RiHRIS dari sudut pandang Super Admin, Pemilik Perusahaan, HR Manager, hingga Karyawan biasa. Password: <code class="text-amber-300 font-mono font-bold">Password123#</code>.
+                    Jelajahi fungsionalitas Giggs dari sudut pandang Super Admin, Pemilik Perusahaan, HR Manager, hingga Karyawan biasa. Password: <code class="text-amber-300 font-mono font-bold">Password123#</code>.
                 </p>
             </div>
             <div class="shrink-0">
@@ -452,7 +452,7 @@
                         Kelola seluruh tenant multi-perusahaan, atur paket subscription, pantau audit log keamanan global, dan ubah konten CMS landing page.
                     </p>
                     <div class="mt-3 p-2 rounded bg-slate-900/90 border border-slate-700/80 text-[11px] font-mono text-slate-300">
-                        superadmin@rihris.id
+                        superadmin@giggs.id
                     </div>
                 </div>
                 <div class="mt-4 pt-3 border-t border-slate-700">
@@ -653,7 +653,7 @@
                 Kalkulator Interaktif PPh 21 TER &amp; Potongan BPJS
             </h2>
             <p class="text-sm text-slate-600 mt-2">
-                Coba langsung rumus resmi PP No. 58/2023 &amp; PMK No. 168/2023 yang ditanamkan secara presisi dalam mesin penggajian RiHRIS.
+                Coba langsung rumus resmi PP No. 58/2023 &amp; PMK No. 168/2023 yang ditanamkan secara presisi dalam mesin penggajian Giggs.
             </p>
         </div>
 
@@ -807,7 +807,7 @@
                         <p class="text-xs leading-relaxed text-slate-600">{{ $feat->description }}</p>
                     </div>
                     <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold text-slate-400 group-hover:text-[#DC2626] transition">
-                        <span>Standar RiHRIS</span>
+                        <span>Standar Giggs</span>
                         <i data-lucide="check" class="w-4 h-4 text-emerald-600"></i>
                     </div>
                 </div>
@@ -876,7 +876,7 @@
                                 <i data-lucide="{{ $mod->icon ?: 'briefcase' }}" class="w-5 h-5"></i>
                             </div>
                             <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                                Aktif di RiHRIS
+                                Aktif di Giggs
                             </span>
                         </div>
                         <h3 class="text-base font-bold text-slate-900 mb-2 group-hover:text-[#DC2626] transition">{{ $mod->name }}</h3>
@@ -910,7 +910,7 @@
                     Lindungi Bisnis Anda dari Sanksi &amp; Denda Ketenagakerjaan
                 </h2>
                 <p class="mt-4 text-sm text-slate-300 leading-relaxed">
-                    RiHRIS terus memperbarui logika mesin penggajian, waktu kerja, kontrak PKWT, dan jaminan sosial sesuai undang-undang dan peraturan menteri terbaru Republik Indonesia.
+                    Giggs terus memperbarui logika mesin penggajian, waktu kerja, kontrak PKWT, dan jaminan sosial sesuai undang-undang dan peraturan menteri terbaru Republik Indonesia.
                 </p>
 
                 <div class="mt-8 space-y-4">
@@ -960,7 +960,7 @@
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5">
                 <h3 class="text-base font-bold text-white flex items-center justify-between pb-3 border-b border-slate-800">
                     <span>Perbandingan Solusi HR</span>
-                    <span class="text-xs text-red-400 font-mono">RiHRIS vs Tradisional</span>
+                    <span class="text-xs text-red-400 font-mono">Giggs vs Tradisional</span>
                 </h3>
 
                 <div class="space-y-3 text-xs">
@@ -1136,7 +1136,7 @@
         <div class="text-center max-w-2xl mx-auto mb-14">
             <span class="text-xs font-bold uppercase tracking-wider text-[#DC2626]">Pusat Informasi</span>
             <h2 class="text-3xl font-extrabold text-slate-900 mt-2">Pertanyaan yang Sering Diajukan</h2>
-            <p class="text-sm text-slate-600 mt-2">Segala hal yang perlu Anda ketahui tentang arsitektur dan kepatuhan RiHRIS.</p>
+            <p class="text-sm text-slate-600 mt-2">Segala hal yang perlu Anda ketahui tentang arsitektur dan kepatuhan Giggs.</p>
         </div>
 
         <div class="max-w-3xl mx-auto space-y-4" x-data="{ activeFaq: null }">
@@ -1171,7 +1171,7 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-[#DC2626]">Konsultasi Gratis</span>
                 <h2 class="text-3xl font-extrabold text-slate-900 leading-tight">Jadwalkan Demo Langsung untuk Perusahaan Anda</h2>
                 <p class="text-sm text-slate-600 leading-relaxed">
-                    Punya skema jam kerja shift yang kompleks, struktur holding banyak PT, atau butuh kustomisasi integrasi ERP? Tim konsultan implementasi RiHRIS siap berdiskusi.
+                    Punya skema jam kerja shift yang kompleks, struktur holding banyak PT, atau butuh kustomisasi integrasi ERP? Tim konsultan implementasi Giggs siap berdiskusi.
                 </p>
 
                 <div class="space-y-4 pt-4">
@@ -1181,8 +1181,8 @@
                         </div>
                         <div>
                             <div class="text-xs text-slate-500">Email Korespondensi</div>
-                            <a href="mailto:{{ $settings['contact_email'] ?? 'hallo@phoebehub.com' }}" class="text-sm font-semibold text-slate-800 hover:text-red-600 transition">
-                                {{ $settings['contact_email'] ?? 'hallo@phoebehub.com' }}
+                            <a href="mailto:{{ $settings['contact_email'] ?? 'hallo@giggs.id' }}" class="text-sm font-semibold text-slate-800 hover:text-red-600 transition">
+                                {{ $settings['contact_email'] ?? 'hallo@giggs.id' }}
                             </a>
                         </div>
                     </div>
@@ -1203,7 +1203,7 @@
                         </div>
                         <div>
                             <div class="text-xs text-slate-500">WhatsApp Bisnis</div>
-                            <a href="https://wa.me/6282218866002?text=Halo%20RiHRIS%2C%20saya%20ingin%20konsultasi%20layanan%20HRIS" target="_blank" class="text-sm font-semibold text-emerald-700 hover:text-emerald-800 hover:underline transition flex items-center gap-1.5">
+                            <a href="https://wa.me/6282218866002?text=Halo%20Giggs%2C%20saya%20ingin%20konsultasi%20layanan%20HRIS" target="_blank" class="text-sm font-semibold text-emerald-700 hover:text-emerald-800 hover:underline transition flex items-center gap-1.5">
                                 <span>{{ $settings['contact_whatsapp'] ?? '082218866002' }}</span>
                                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                             </a>

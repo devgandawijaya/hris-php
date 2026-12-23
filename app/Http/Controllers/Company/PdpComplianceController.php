@@ -116,6 +116,38 @@ class PdpComplianceController extends Controller
         return view('company.pdp.export_dsar', compact('request', 'exportData'));
     }
 
+    public function fulfillAction(Request $httpRequest, PdpDsarRequest $dsar): RedirectResponse
+    {
+        $validated = $httpRequest->validate([
+            'resolution_notes' => 'nullable|string|max:1000',
+        ]);
+
+        if ($dsar->status === 'fulfilled') {
+            return back()->with('warning', "Permohonan DSAR {$dsar->request_number} sudah diselesaikan sebelumnya.");
+        }
+
+        $employee = $dsar->employee;
+        if ($dsar->request_type === 'data_erasure' && $employee) {
+            // Anonymize non-statutory personal fields per Pasal 8 UU PDP
+            $employee->update([
+                'phone' => null,
+                'birth_place' => null,
+                'nik_ktp' => null,
+                'npwp' => null,
+                'bank_account_number' => null,
+            ]);
+        }
+
+        $dsar->update([
+            'status' => 'fulfilled',
+            'fulfilled_at' => now(),
+            'handled_by_user_id' => auth()->id(),
+            'resolution_notes' => $validated['resolution_notes'] ?? ('Permohonan ' . $dsar->request_type . ' telah ditindaklanjuti sesuai UU PDP.'),
+        ]);
+
+        return redirect()->route('pdp.index')->with('success', "Permohonan DSAR {$dsar->request_number} ({$dsar->request_type}) berhasil diselesaikan.");
+    }
+
     public function storeBreach(Request $request): RedirectResponse
     {
         $tenantId = session('active_tenant_id');

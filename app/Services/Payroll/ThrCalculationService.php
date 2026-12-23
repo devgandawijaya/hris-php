@@ -140,18 +140,12 @@ class ThrCalculationService
     }
 
     /**
-     * Approximate TER PPh 21 withholding rate under PP 58/2023.
+     * Calculate TER PPh 21 withholding using official PMK 168/2023 TER tables.
      */
-    protected function calculateTerTax(float $grossAmount): float
+    protected function calculateTerTax(float $grossAmount, string $ptkpStatus = 'TK/0', bool $hasNpwp = true): float
     {
-        if ($grossAmount <= 5400000) {
-            return 0.00;
-        } elseif ($grossAmount <= 10000000) {
-            return round($grossAmount * 0.02, 2);
-        } elseif ($grossAmount <= 20000000) {
-            return round($grossAmount * 0.05, 2);
-        } else {
-            return round($grossAmount * 0.09, 2);
-        }
+        $calculator = app(\App\Services\Compliance\Pph21TerCalculator::class);
+        $result = $calculator->calculateMonthly($grossAmount, $ptkpStatus, $hasNpwp);
+        return (float) ($result['tax'] ?? 0.0);
     }
 }

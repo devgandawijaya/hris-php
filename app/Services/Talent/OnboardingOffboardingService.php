@@ -16,7 +16,7 @@ class OnboardingOffboardingService
      */
     protected array $defaultOnboardingTasks = [
         'Pengumpulan & Verifikasi Berkas (KTP, NPWP, Ijazah, Buku Nikah)',
-        'Pembuatan Akun Email Perusahaan & Akses Sistem RiHRIS',
+        'Pembuatan Akun Email Perusahaan & Akses Sistem Giggs',
         'Penyerahan Kartu Tanda Pengenal (ID Card) & Akses Gedung',
         'Penyerahan Laptop & Perlengkapan Kerja Kantor (Handover Asset)',
         'Sesi Orientasi Kebijakan Perusahaan, Peraturan Kerja & Budaya',
@@ -114,6 +114,10 @@ class OnboardingOffboardingService
      */
     public function assignAsset(CompanyAsset $asset, Employee $employee, ?string $assignedDate = null): CompanyAsset
     {
+        if ($asset->status !== 'available') {
+            throw new \InvalidArgumentException("Aset {$asset->name} ({$asset->asset_code}) sedang tidak tersedia (status: {$asset->status}).");
+        }
+
         $asset->update([
             'assigned_employee_id' => $employee->id,
             'assigned_date' => $assignedDate ?? now()->toDateString(),

@@ -33,7 +33,11 @@ class SubscriptionPlanController extends Controller
             'has_digital_contracts' => ['nullable', 'boolean'],
         ]);
 
-        $validated['slug'] = Str::slug($validated['name']);
+        $slug = Str::slug($validated['name']);
+        if (SubscriptionPlan::where('slug', $slug)->exists()) {
+            return back()->withInput()->withErrors(['name' => 'Paket langganan dengan nama/slug tersebut sudah ada.']);
+        }
+        $validated['slug'] = $slug;
         $validated['has_api_access'] = $request->boolean('has_api_access');
         $validated['has_whatsapp'] = $request->boolean('has_whatsapp');
         $validated['has_custom_workflows'] = $request->boolean('has_custom_workflows');

@@ -78,6 +78,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1')->name('password.update');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
@@ -140,7 +144,7 @@ Route::post('/switch-tenant/{tenantId}', [TenantSwitchController::class, 'switch
     ->middleware(['auth', 'tenant'])
     ->name('tenant.switch');
 
-Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
+Route::middleware(['auth', 'tenant', 'tenant.access', 'ip.whitelist'])->group(function () {
     // Shared Tenant Routes (Accessible by both HR/Admin and Employees)
 
     // In-App Notification Center (Shared for all tenant users)
@@ -202,6 +206,7 @@ Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
         Route::put('/{id}', [EmployeeController::class, 'update'])->name('update');
         Route::delete('/{id}', [EmployeeController::class, 'destroy'])->name('destroy');
         Route::post('/{id}/documents', [EmployeeController::class, 'uploadDocument'])->name('documents.upload');
+        Route::get('/{id}/documents/{documentId}/download', [EmployeeController::class, 'downloadDocument'])->name('documents.download');
         Route::post('/{id}/mutations', [EmployeeController::class, 'recordMutation'])->name('mutations.record');
         Route::post('/{id}/mutation', [EmployeeController::class, 'recordMutation'])->name('mutation');
     });
@@ -349,7 +354,7 @@ Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
     // --- PHASE 5: ENTERPRISE ROUTES ---
 
     // 17. Workflow Engine & Multi-Level Approvals
-    Route::prefix('workflows')->name('company.workflows.')->group(function () {
+    Route::prefix('workflows')->middleware('plan.feature:has_custom_workflows')->name('company.workflows.')->group(function () {
         Route::get('/', [WorkflowManagementController::class, 'index'])->name('index');
         Route::post('/', [WorkflowManagementController::class, 'store'])->name('store');
         Route::post('/{approvalRequest}/approve', [WorkflowManagementController::class, 'approve'])->name('approve');
@@ -372,9 +377,10 @@ Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
     });
 
     // 20. Enterprise API & Integrations (Webhooks & WhatsApp)
-    Route::prefix('integrations')->name('company.integrations.')->group(function () {
+    Route::prefix('integrations')->middleware('plan.feature:has_api_access')->name('company.integrations.')->group(function () {
         Route::get('/', [IntegrationController::class, 'index'])->name('index');
         Route::get('/openapi', [IntegrationController::class, 'openapi'])->name('openapi');
+        Route::get('/mobile-api', [IntegrationController::class, 'mobileApi'])->name('mobile-api');
         Route::post('/api-keys', [IntegrationController::class, 'storeApiKey'])->name('api-keys.store');
         Route::post('/api-keys/{apiKey}/revoke', [IntegrationController::class, 'revokeApiKey'])->name('api-keys.revoke');
         Route::post('/webhooks', [IntegrationController::class, 'storeWebhook'])->name('webhooks.store');
@@ -395,6 +401,7 @@ Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
     Route::prefix('disciplinary')->name('company.disciplinary.')->group(function () {
         Route::get('/', [DisciplinaryController::class, 'index'])->name('index');
         Route::post('/', [DisciplinaryController::class, 'store'])->name('store');
+        Route::get('/{warning}/print', [DisciplinaryController::class, 'print'])->name('print');
         Route::post('/{warning}/revoke', [DisciplinaryController::class, 'revoke'])->name('revoke');
     });
 
@@ -443,6 +450,7 @@ Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
         Route::get('/', [LoanController::class, 'index'])->name('index');
         Route::post('/', [LoanController::class, 'store'])->name('store');
         Route::post('/{loan}/approve', [LoanController::class, 'approve'])->name('approve');
+        Route::post('/{loan}/reject', [LoanController::class, 'reject'])->name('reject');
         Route::post('/installments/{installment}/pay', [LoanController::class, 'payInstallment'])->name('installments.pay');
     });
 
@@ -876,6 +884,7 @@ Route::middleware(['auth', 'tenant', 'tenant.access'])->group(function () {
         Route::post('/consents/{consent}/revoke', [App\Http\Controllers\Company\PdpComplianceController::class, 'revokeConsent'])->name('pdp.consents.revoke');
         Route::post('/dsar', [App\Http\Controllers\Company\PdpComplianceController::class, 'storeDsar'])->name('pdp.dsar.store');
         Route::get('/dsar/{request}/export', [App\Http\Controllers\Company\PdpComplianceController::class, 'fulfillExport'])->name('pdp.dsar.export');
+        Route::post('/dsar/{dsar}/fulfill', [App\Http\Controllers\Company\PdpComplianceController::class, 'fulfillAction'])->name('pdp.dsar.fulfill');
         Route::post('/breaches', [App\Http\Controllers\Company\PdpComplianceController::class, 'storeBreach'])->name('pdp.breaches.store');
     });
 

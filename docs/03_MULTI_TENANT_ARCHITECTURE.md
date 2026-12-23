@@ -1,5 +1,5 @@
 # MULTI-TENANT ARCHITECTURE DESIGN
-## RiHRIS — SaaS Multi-Company Data Isolation & Execution Model
+## Giggs — SaaS Multi-Company Data Isolation & Execution Model
 
 **Version:** 1.0.0  
 **Isolation Strategy:** Shared Database with Tenant Column Discriminator (`tenant_id`)  
@@ -10,7 +10,7 @@
 
 ## 1. STRATEGI MULTI-TENANCY
 
-RiHRIS mengadopsi model **Shared Database, Shared Schema with Tenant Discriminator**. Model ini dipilih karena:
+Giggs mengadopsi model **Shared Database, Shared Schema with Tenant Discriminator**. Model ini dipilih karena:
 1. **Efisiensi Sumber Daya**: Sangat hemat penggunaan memory dan koneksi pool PostgreSQL dibandingkan model database-per-tenant.
 2. **Kemudahan Migrasi & Skalabilitas**: Eksekusi migrasi database hanya perlu dijalankan satu kali untuk seluruh perusahaan.
 3. **Analitik Agregat Platform**: Super Admin dapat menghasilkan statistik multi-company secara instan tanpa perlu federated database query.
@@ -28,7 +28,7 @@ Alur resolusi tenant dilakukan secara otomatis pada setiap request HTTP:
         ▼
 [ TenantMiddleware / IdentifyTenant ]
         │
-        ├─► 1. Periksa Subdomain (misal: "acme.rihris.com" -> cari tenant slug "acme")
+        ├─► 1. Periksa Subdomain (misal: "acme.giggs.com" -> cari tenant slug "acme")
         │
         ├─► 2. Jika di domain utama, periksa Session pengguna terautentikasi (Auth::user()->active_tenant_id)
         │
@@ -159,5 +159,5 @@ Setiap aksi create data karyawan atau penambahan modul dicek terhadap kuota pake
 - **Enterprise**: Skala besar, karyawan tanpa batas (unlimited), seluruh fitur termasuk Workflow Engine kustom, Multi-level approvals, dan prioritas support.
 
 ---
-*Dokumen Arsitektur Multi-Tenancy ini menjamin isolasi data mutlak antar-perusahaan dalam RiHRIS.*
+*Dokumen Arsitektur Multi-Tenancy ini menjamin isolasi data mutlak antar-perusahaan dalam Giggs.*
 

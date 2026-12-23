@@ -105,6 +105,13 @@ class ReimbursementService
                 throw new InvalidArgumentException('Pengajuan reimbursement ini sudah ditolak sebelumnya.');
             }
 
+            if ($locked->payroll_id !== null) {
+                $linkedPayroll = \App\Models\Payroll::withoutGlobalScopes()->with('payrollPeriod')->find($locked->payroll_id);
+                if ($linkedPayroll && $linkedPayroll->payrollPeriod && in_array($linkedPayroll->payrollPeriod->status, ['approved', 'paid'], true)) {
+                    throw new InvalidArgumentException('Pengajuan reimbursement yang sudah masuk dalam periode payroll disetujui/dibayar tidak dapat ditolak.');
+                }
+            }
+
             $locked->update([
                 'status' => 'rejected',
                 'rejection_reason' => $reason,

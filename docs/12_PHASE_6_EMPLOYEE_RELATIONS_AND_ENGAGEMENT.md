@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 6: EMPLOYEE RELATIONS & ENGAGEMENT
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Modul:** Hubungan Industrial, Surat Peringatan (SP1, SP2, SP3), Kanal Pengaduan & Whistleblowing, Papan Pengumuman Internal, dan HR Helpdesk Service Request  
 **Status Implementasi:** Production Ready (Completed)
 
@@ -8,12 +8,12 @@
 
 ## 1. DESKRIPSI & LANDASAN HUKUM KETENAGAKERJAAN INDONESIA
 
-Fase 6 melengkapi ekosistem platform **RiHRIS** dengan kemampuan tata kelola hubungan industrial (*industrial relations*) dan pelibatan karyawan (*employee engagement*) sesuai regulasi ketenagakerjaan Republik Indonesia:
+Fase 6 melengkapi ekosistem platform **Giggs** dengan kemampuan tata kelola hubungan industrial (*industrial relations*) dan pelibatan karyawan (*employee engagement*) sesuai regulasi ketenagakerjaan Republik Indonesia:
 
 1. **Pasal 161 UU Ketenagakerjaan No. 13/2003 jo. UU Cipta Kerja No. 6/2023 & PP No. 35/2021:**
    - Surat Peringatan (SP) terdiri dari **Surat Peringatan Pertama (SP 1)**, **Surat Peringatan Kedua (SP 2)**, dan **Surat Peringatan Ketiga (SP 3)**.
    - Ketentuan masa berlaku masing-masing surat peringatan adalah paling lama **6 (enam) bulan**, kecuali ditetapkan lain dalam Perjanjian Kerja Bersama (PKB) atau Peraturan Perusahaan (PP).
-   - RiHRIS mengotomatiskan penghitungan batas kedaluwarsa 6 bulan secara ketat:
+   - Giggs mengotomatiskan penghitungan batas kedaluwarsa 6 bulan secara ketat:
      $$\text{valid\_until} = \text{issued\_date} + 6\text{ bulan}$$
    - Apabila pekerja melakukan pelanggaran ketentuan sebelum masa 6 bulan berakhir, pengusaha dapat menerbitkan SP tingkat berikutnya.
    - Jika masa 6 bulan telah terlampaui tanpa adanya pelanggaran baru, catatan SP kedaluwarsa secara otomatis dan status pekerja kembali dalam posisi *good standing*.

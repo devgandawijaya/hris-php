@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class CronExecutionLog extends Model
 {
     protected $fillable = [
+        'tenant_id',
         'command_name',
         'status',
         'items_processed',

@@ -1,6 +1,6 @@
 # DOKUMENTASI SPESIFIKASI REST API v1 & WEBHOOKS
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Versi API:** v1.0.0  
 **Format:** RESTful JSON  
 **Status:** Production Ready  
@@ -9,18 +9,18 @@
 
 ## 1. PENGANTAR & MEKANISME OTENTIKASI
 
-API RiHRIS v1 dirancang untuk memfasilitasi integrasi dua arah antara platform RiHRIS dan sistem pihak ketiga seperti mesin absensi biometrik (ZKTeco, Solution, Fingerspot), sistem ERP korporat (SAP, Oracle, Odoo), serta aplikasi pesan internal (Slack, Microsoft Teams, WhatsApp Gateway).
+API Giggs v1 dirancang untuk memfasilitasi integrasi dua arah antara platform Giggs dan sistem pihak ketiga seperti mesin absensi biometrik (ZKTeco, Solution, Fingerspot), sistem ERP korporat (SAP, Oracle, Odoo), serta aplikasi pesan internal (Slack, Microsoft Teams, WhatsApp Gateway).
 
 ### Mekanisme Kredensial (API Key)
 Setiap permintaan ke endpoint `/api/v1/*` wajib menyertakan kunci API aktif yang dihasilkan melalui menu **Integrasi, API & WA** di dashboard perusahaan.
 
 Gunakan salah satu header HTTP berikut:
 ```http
-X-API-KEY: ri_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+X-API-KEY: giggs_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 atau
 ```http
-Authorization: Bearer ri_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+Authorization: Bearer giggs_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
 > [!IMPORTANT]
@@ -211,23 +211,23 @@ Merekam clock-in atau clock-out langsung dari mesin presensi fisik atau sistem p
 
 ## 4. EVENT-DRIVEN WEBHOOKS SPECIFICATION
 
-RiHRIS mendukung pengiriman event HTTP POST secara *real-time* ke server eksternal saat terjadi transaksi penting di dalam platform.
+Giggs mendukung pengiriman event HTTP POST secara *real-time* ke server eksternal saat terjadi transaksi penting di dalam platform.
 
 ### A. Format Header Webhook
-Setiap payload webhook yang dikirimkan oleh RiHRIS menyertakan signature kriptografi:
+Setiap payload webhook yang dikirimkan oleh Giggs menyertakan signature kriptografi:
 
 ```http
 POST /your-webhook-handler HTTP/1.1
 Host: api.perusahaan.com
 Content-Type: application/json
-X-RiHRIS-Event: leave.approved
-X-RiHRIS-Signature: 5d41402abc4b2a76b9719d911017c592...
+X-Giggs-Event: leave.approved
+X-Giggs-Signature: 5d41402abc4b2a76b9719d911017c592...
 ```
 
 ### B. Cara Verifikasi Signature HMAC-SHA256 (PHP Reference)
 ```php
 $payload = file_get_contents('php://input');
-$signatureHeader = $_SERVER['HTTP_X_RIHRIS_SIGNATURE'] ?? '';
+$signatureHeader = $_SERVER['HTTP_X_GIGGS_SIGNATURE'] ?? '';
 $secret = 'whsec_your_registered_secret';
 
 $computedSignature = hash_hmac('sha256', $payload, $secret);

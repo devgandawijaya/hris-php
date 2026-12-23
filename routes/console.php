@@ -3,12 +3,32 @@
 use Illuminate\Support\Facades\Schedule;
 use App\Models\Tenant;
 
-// 1. Daily check for expiring tenant SaaS subscriptions
+// 1. Daily check for expiring tenant SaaS subscriptions (both trial and paid cycles)
 Schedule::call(function () {
     Tenant::where('status', 'trial')
         ->whereNotNull('trial_ends_at')
         ->where('trial_ends_at', '<', now())
         ->update(['status' => 'expired']);
+
+    $expiredPaidSubs = \App\Models\Subscription::withoutGlobalScopes()
+        ->where('status', 'active')
+        ->whereNotNull('ends_at')
+        ->where('ends_at', '<', now())
+        ->get();
+
+    foreach ($expiredPaidSubs as $sub) {
+        $sub->update(['status' => 'expired']);
+        $hasOtherActive = \App\Models\Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $sub->tenant_id)
+            ->whereIn('status', ['active', 'trial'])
+            ->where(function ($q) {
+                $q->whereNull('ends_at')->orWhere('ends_at', '>=', now());
+            })
+            ->exists();
+        if (!$hasOtherActive) {
+            Tenant::whereKey($sub->tenant_id)->where('status', 'active')->update(['status' => 'expired']);
+        }
+    }
 })->dailyAt('23:59');
 
 // 2. Daily check for expiring PKWT contracts (PP 35/2021)

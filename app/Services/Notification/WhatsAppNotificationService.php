@@ -13,7 +13,7 @@ class WhatsAppNotificationService
     public function sendPayslipReady(Employee $employee, string $periodName, float $thp): WhatsappNotificationLog
     {
         $message = "Halo {$employee->first_name},\n\n"
-            . "Slip gaji Anda untuk periode *{$periodName}* telah diterbitkan di portal RiHRIS.\n"
+            . "Slip gaji Anda untuk periode *{$periodName}* telah diterbitkan di portal Giggs.\n"
             . "Total Take Home Pay: *Rp " . number_format($thp, 0, ',', '.') . "*\n\n"
             . "Silakan login ke portal Employee Self-Service (ESS) untuk mengunduh rincian bukti potong & slip gaji digital Anda.\n\n"
             . "Terima kasih,\nTim Human Capital";
@@ -71,13 +71,35 @@ class WhatsAppNotificationService
             $cleanPhone = '62' . substr($cleanPhone, 1);
         }
 
+        $status = 'sent';
+        $errorMessage = null;
+        $endpoint = config('services.whatsapp.endpoint');
+
+        if ($endpoint && !app()->environment('testing')) {
+            try {
+                $response = \Illuminate\Support\Facades\Http::timeout(5)
+                    ->withToken((string) config('services.whatsapp.token', ''))
+                    ->post($endpoint, [
+                        'target' => $cleanPhone,
+                        'message' => $message,
+                    ]);
+                if (!$response->successful()) {
+                    $status = 'failed';
+                    $errorMessage = 'HTTP ' . $response->status();
+                }
+            } catch (\Throwable $e) {
+                $status = 'failed';
+                $errorMessage = $e->getMessage();
+            }
+        }
+
         return WhatsappNotificationLog::create([
             'tenant_id' => $tenantId,
             'phone_number' => $cleanPhone,
             'template_name' => $template,
             'message_content' => $message,
-            'status' => 'sent',
-            'error_message' => null,
+            'status' => $status,
+            'error_message' => $errorMessage,
         ]);
     }
 }

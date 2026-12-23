@@ -122,6 +122,9 @@ class RecruitmentController extends Controller
     public function convertToEmployee(Request $request, JobApplication $application): RedirectResponse
     {
         $tenant = $this->tenantManager->getTenant();
+        if ($tenant && !app(\App\Services\Subscription\PlanGatingService::class)->canAddEmployee($tenant)) {
+            return back()->with('error', 'Gagal mengonversi kandidat: Kuota karyawan pada paket langganan aktif telah mencapai batas maksimal.');
+        }
 
         $validated = $request->validate([
             'employee_number' => 'required|string|max:50',

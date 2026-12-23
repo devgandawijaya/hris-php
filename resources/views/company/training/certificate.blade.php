@@ -189,7 +189,7 @@
                         <div class="security-stamp">
                             <strong style="color: #0f172a;">No: {{ $certificate->certificate_number }}</strong><br>
                             Hash: {{ substr($certificate->verification_hash, 0, 16) }}...<br>
-                            Verifikasi Kredensial RiHRIS SaaS
+                            Verifikasi Kredensial Giggs SaaS
                         </div>
                     </td>
                     <td style="text-align: center;">

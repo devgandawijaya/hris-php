@@ -869,7 +869,7 @@
             <div>
                 <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                     <i data-lucide="sparkles" class="w-4 h-4 text-red-600"></i>
-                    Pintasan Ekosistem Modul RiHRIS (20 Phase Terintegrasi)
+                    Pintasan Ekosistem Modul Giggs (20 Phase Terintegrasi)
                 </h2>
                 <p class="text-[11px] text-slate-400 mt-0.5">Akses cepat seluruh modul operasional, payroll, talenta, hubungan industrial, dan kepatuhan hukum</p>
             </div>

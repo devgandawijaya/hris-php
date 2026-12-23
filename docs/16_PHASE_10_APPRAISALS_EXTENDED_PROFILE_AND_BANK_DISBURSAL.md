@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 10: EVALUASI 360°, PIP, PROFIL KELUARGA/EDUKASI, DISBURSAL BANK & KEPATUHAN UMK/BPJS
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Modul:** Evaluasi Kinerja 360 Derajat, Program Peningkatan Kinerja (PIP), Profil Mandiri Lengkap (Keluarga, Pendidikan, Pengalaman Kerja, Kontak Darurat, Atasan Langsung), Mass Disbursal Perbankan Nasional (BCA, Mandiri, BNI, BRI), Audit Upah Minimum Regional (UMK PP 51/2023), Laporan Statutori BPJS SIPP Online & e-Dabu, serta Kios Presensi QR Touchless.  
 **Status Implementasi:** Production Ready (Completed)
 

@@ -9,7 +9,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-black text-slate-900 tracking-tight">Paket & Langganan SaaS Perusahaan</h1>
-            <p class="text-sm text-slate-500 mt-1">Kelola lisensi software RiHRIS, alokasi kuota karyawan, tagihan faktur, dan upgrade paket enterprise.</p>
+            <p class="text-sm text-slate-500 mt-1">Kelola lisensi software Giggs, alokasi kuota karyawan, tagihan faktur, dan upgrade paket enterprise.</p>
         </div>
         <div class="flex items-center gap-3">
             <button @click="openUpgradeModal = true" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#DC2626] text-white text-xs font-bold hover:bg-[#991B1B] transition shadow-sm shadow-red-500/20">

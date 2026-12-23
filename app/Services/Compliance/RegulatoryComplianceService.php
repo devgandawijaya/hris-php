@@ -29,7 +29,7 @@ class RegulatoryComplianceService
         $benchmarkWage = $umkStandard ? (float) $umkStandard->minimum_wage_amount : 5067381.00;
         $benchmarkCity = $umkStandard ? $umkStandard->city_or_regency : 'DKI Jakarta (Default)';
 
-        $employees = Employee::with('department')
+        $employees = Employee::with(['department', 'salaryComponents.salaryComponent'])
             ->where('tenant_id', $tenantId)
             ->where('status', 'active')
             ->get();
@@ -39,7 +39,13 @@ class RegulatoryComplianceService
 
         foreach ($employees as $emp) {
             $basic = (float) $emp->basic_salary;
-            $wage = $basic; // Under PP 36/2021 & PP 51/2023, Basic Salary must be >= 75% of UMK, and total fixed wage >= UMK
+            $fixedAllowances = 0.0;
+            foreach ($emp->salaryComponents->where('is_active', true) as $ec) {
+                if ($ec->salaryComponent && $ec->salaryComponent->type === 'allowance' && $ec->salaryComponent->is_fixed) {
+                    $fixedAllowances += (float) $ec->amount;
+                }
+            }
+            $wage = $basic + $fixedAllowances; // Under PP 36/2021 & PP 51/2023, total fixed wage (basic + fixed allowances) >= UMK
 
             if ($wage >= $benchmarkWage) {
                 $compliant[] = [
@@ -164,20 +170,23 @@ class RegulatoryComplianceService
 
         foreach ($payrolls as $p) {
             $emp = $p->employee;
-            $jhtTk = round($p->basic_salary * 0.02, 2);
-            $jhtPer = round($p->basic_salary * 0.037, 2);
-            $jkkPer = round($p->basic_salary * 0.0024, 2);
-            $jkmPer = round($p->basic_salary * 0.003, 2);
-            $jpWageCap = min($p->basic_salary, 10042300);
-            $jpTk = round($jpWageCap * 0.01, 2);
-            $jpPer = round($jpWageCap * 0.02, 2);
-
-            $total = $p->bpjs_tk_employee + $p->bpjs_tk_employer;
-
             if (!$emp) continue;
+
+            $ded = $p->breakdown['deductions'] ?? [];
+            $empC = $p->breakdown['employer_contributions'] ?? [];
+
+            $jhtTk = (float) ($ded['bpjs_tk_jht_employee'] ?? round($p->basic_salary * 0.02, 2));
+            $jhtPer = (float) ($empC['bpjs_tk_jht_employer'] ?? round($p->basic_salary * 0.037, 2));
+            $jkkPer = (float) ($empC['bpjs_tk_jkk_employer'] ?? round($p->basic_salary * 0.0024, 2));
+            $jkmPer = (float) ($empC['bpjs_tk_jkm_employer'] ?? round($p->basic_salary * 0.003, 2));
+            $jpTk = (float) ($ded['bpjs_tk_jp_employee'] ?? round(min($p->basic_salary, 10042300) * 0.01, 2));
+            $jpPer = (float) ($empC['bpjs_tk_jp_employer'] ?? round(min($p->basic_salary, 10042300) * 0.02, 2));
+
+            $total = round($p->bpjs_tk_employee + $p->bpjs_tk_employer, 2);
+
             fputcsv($output, \App\Support\CsvSanitizer::row([
-                $emp->nik_ktp ?: "3201" . str_pad($emp->id, 12, '0', STR_PAD_LEFT),
-                $emp->bpjs_tk_number ?: "TK-" . str_pad($emp->id, 8, '0', STR_PAD_LEFT),
+                $emp->nik_ktp ?: '',
+                $emp->bpjs_tk_number ?: '',
                 strtoupper($emp->full_name),
                 number_format($p->basic_salary, 2, '.', ''),
                 number_format($jhtTk, 2, '.', ''),
@@ -224,8 +233,8 @@ class RegulatoryComplianceService
 
             if (!$emp) continue;
             fputcsv($output, \App\Support\CsvSanitizer::row([
-                $emp->nik_ktp ?: "3201" . str_pad($emp->id, 12, '0', STR_PAD_LEFT),
-                $emp->bpjs_kes_number ?: "KES-" . str_pad($emp->id, 8, '0', STR_PAD_LEFT),
+                $emp->nik_ktp ?: '',
+                $emp->bpjs_kes_number ?: '',
                 strtoupper($emp->full_name),
                 number_format($p->basic_salary, 2, '.', ''),
                 number_format($p->bpjs_kes_employer, 2, '.', ''),

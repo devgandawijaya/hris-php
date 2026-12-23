@@ -19,24 +19,55 @@ class TaxReconciliationService
      */
     public function reconcileEmployee(Employee $employee, int $taxYear): TaxReconciliation
     {
-        // 1. Fetch all payrolls of the employee in the given tax year
+        // 1. Fetch all non-draft payrolls of the employee in the given tax year
         $payrolls = Payroll::query()
             ->where('tenant_id', $employee->tenant_id)
             ->where('employee_id', $employee->id)
             ->whereHas('payrollPeriod', function ($q) use ($taxYear) {
-                $q->whereYear('payment_date', $taxYear);
+                $q->whereYear('payment_date', $taxYear)
+                  ->where('status', '!=', 'draft');
             })
             ->get();
 
-        // 2. Fetch any THR received in the tax year
+        // 2. Fetch any THR received in the tax year (both ThrRecord and ThrDisbursement)
         $thrTotal = (float) ThrRecord::query()
             ->where('tenant_id', $employee->tenant_id)
             ->where('employee_id', $employee->id)
             ->where('year', $taxYear)
             ->sum('thr_amount');
 
+        $thrDisbursementTotal = 0.0;
+        $thrTerPaid = 0.0;
+        if (class_exists(\App\Models\ThrDisbursement::class)) {
+            $thrDisbs = \App\Models\ThrDisbursement::query()
+                ->where('tenant_id', $employee->tenant_id)
+                ->where('employee_id', $employee->id)
+                ->where('tax_year', $taxYear)
+                ->get();
+            $thrDisbursementTotal = (float) $thrDisbs->sum('calculated_thr_amount');
+            $thrTerPaid = (float) $thrDisbs->sum('ter_tax_deduction');
+        }
+        $thrTotal += $thrDisbursementTotal;
+
+        $naturaAnnual = (float) \App\Models\FringeBenefit::query()
+            ->where('tenant_id', $employee->tenant_id)
+            ->where('employee_id', $employee->id)
+            ->where('tax_year', $taxYear)
+            ->where('is_taxable_object', true)
+            ->sum('taxable_natura_value');
+
+        $employerTaxableBpjs = 0.0;
+        foreach ($payrolls as $p) {
+            $empContrib = $p->breakdown['employer_contributions'] ?? null;
+            if (is_array($empContrib)) {
+                $employerTaxableBpjs += (float) ($empContrib['bpjs_tk_jkk_employer'] ?? 0)
+                    + (float) ($empContrib['bpjs_tk_jkm_employer'] ?? 0)
+                    + (float) ($empContrib['bpjs_kes_employer'] ?? 0);
+            }
+        }
+
         $grossPayroll = (float) $payrolls->sum('gross_salary');
-        $grossAnnual = $grossPayroll + $thrTotal;
+        $grossAnnual = $grossPayroll + $thrTotal + $naturaAnnual + $employerTaxableBpjs;
 
         // 3. Biaya Jabatan: 5% of gross income, max 6,000,000 / year (PMK 168/2023)
         $biayaJabatan = min(round($grossAnnual * 0.05, 2), 6000000.00);
@@ -89,8 +120,8 @@ class TaxReconciliationService
             $annualTaxDue = round($annualTaxDue, 2);
         }
 
-        // 9. Total PPh 21 TER already withheld in monthly payrolls
-        $terPaidTotal = (float) $payrolls->sum('pph21_tax');
+        // 9. Total PPh 21 TER already withheld in monthly payrolls + THR disbursements
+        $terPaidTotal = (float) $payrolls->sum('pph21_tax') + $thrTerPaid;
 
         // 10. December adjustment (PPh 21 Masa Terakhir)
         $decemberTax = round($annualTaxDue - $terPaidTotal, 2);

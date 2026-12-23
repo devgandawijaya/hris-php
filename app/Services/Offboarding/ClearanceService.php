@@ -58,14 +58,30 @@ class ClearanceService
             $clearance->overall_status = 'completed';
             $clearance->completed_at = now();
 
-            // Set employee status to inactive/terminated on their last working day
+            // Set employee status to valid enum (resigned/terminated) and revoke ESS access
             $employee = $clearance->employee;
             if ($employee) {
                 $employee->end_date = $clearance->last_working_day;
                 $employee->resigned_date = $employee->resigned_date ?? $clearance->last_working_day;
                 $employee->termination_date = $employee->termination_date ?? $clearance->last_working_day;
-                $employee->status = 'inactive';
+                $employee->status = $clearance->separation_reason === 'terminated' ? 'terminated' : 'resigned';
                 $employee->saveQuietly();
+
+                if ($employee->user_id) {
+                    $empUser = User::find($employee->user_id);
+                    if ($empUser && !$empUser->is_super_admin) {
+                        $isOwner = $empUser->tenants()
+                            ->where('tenants.id', $employee->tenant_id)
+                            ->wherePivot('is_owner', true)
+                            ->exists();
+                        if (!$isOwner) {
+                            $empUser->tenants()->detach($employee->tenant_id);
+                            if ($empUser->tenants()->count() === 0) {
+                                $empUser->update(['is_active' => false, 'active_tenant_id' => null]);
+                            }
+                        }
+                    }
+                }
             }
         }
 

@@ -48,7 +48,7 @@ class RecruitmentService
         return DB::transaction(function () use ($posting, $candidateData, $resume) {
             $resumePath = null;
             if ($resume) {
-                $resumePath = $resume->store("tenants/{$posting->tenant_id}/resumes", 'public');
+                $resumePath = $resume->store("tenants/{$posting->tenant_id}/resumes", 'local');
             }
 
             // Find or create candidate

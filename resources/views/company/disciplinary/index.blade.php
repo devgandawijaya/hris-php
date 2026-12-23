@@ -30,7 +30,7 @@
         <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
         <div>
             <span class="font-bold">Ketentuan Hukum Pasal 161 UU Ketenagakerjaan jo. PP No. 35/2021:</span>
-            Masa berlaku Surat Peringatan (SP 1, SP 2, SP 3) adalah masing-masing paling lama <strong>6 (enam) bulan</strong> sejak tanggal diterbitkan. RiHRIS secara otomatis menetapkan batas akhir kedaluwarsa 6 bulan untuk setiap surat peringatan yang diterbitkan.
+            Masa berlaku Surat Peringatan (SP 1, SP 2, SP 3) adalah masing-masing paling lama <strong>6 (enam) bulan</strong> sejak tanggal diterbitkan. Giggs secara otomatis menetapkan batas akhir kedaluwarsa 6 bulan untuk setiap surat peringatan yang diterbitkan.
         </div>
     </div>
 

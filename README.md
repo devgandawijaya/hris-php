@@ -1,4 +1,4 @@
-# RiHRIS — Human Resource Information System (SaaS Indonesia)
+# Giggs — Human Resource Information System (SaaS Indonesia)
 ## Multi-Company Platform with 100% Indonesian Labor & Tax Compliance
 
 [![Laravel](https://img.shields.io/badge/Laravel-11.x-red.svg)](https://laravel.com)
@@ -8,7 +8,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED.svg)](https://docker.com)
 [![Compliance](https://img.shields.io/badge/Compliance-PP%2035%2F2021%20%7C%20PMK%20168%2F2023-emerald.svg)](#indonesian-hr-compliance)
 
-RiHRIS adalah aplikasi Software-as-a-Service (SaaS) Multi-Tenant berbasis arsitektur **Modular Monolith** yang dirancang khusus untuk pasar korporasi dan UKM di Indonesia. Sistem ini mengintegrasikan seluruh administrasi SDM, presensi geofencing GPS, manajemen cuti, penggajian otomatis, dan kepatuhan regulasi ketenagakerjaan dalam satu platform terpusat.
+Giggs adalah aplikasi Software-as-a-Service (SaaS) Multi-Tenant berbasis arsitektur **Modular Monolith** yang dirancang khusus untuk pasar korporasi dan UKM di Indonesia. Sistem ini mengintegrasikan seluruh administrasi SDM, presensi geofencing GPS, manajemen cuti, penggajian otomatis, dan kepatuhan regulasi ketenagakerjaan dalam satu platform terpusat.
 
 ---
 
@@ -74,7 +74,7 @@ Seluruh rancangan arsitektur, kepatuhan hukum, dan spesifikasi sistem terdokumen
 
 ## 🇮🇩 100% INDONESIAN HR & TAX COMPLIANCE
 
-RiHRIS dibangun dengan kepatuhan hukum sebagai pilar utama tanpa mengunci tarif atau rumus di dalam kode (dapat dikonfigurasi secara dinamis):
+Giggs dibangun dengan kepatuhan hukum sebagai pilar utama tanpa mengunci tarif atau rumus di dalam kode (dapat dikonfigurasi secara dinamis):
 
 1. **PPh 21 TER 2024 (PP No. 58 Tahun 2023 & PMK No. 168 Tahun 2023)**:
    - Kategori A: PTKP TK/0, TK/1, K/0 (Tarif 0% - 34%).
@@ -207,7 +207,7 @@ Setelah menjalankan `php artisan db:seed`, akun berikut siap digunakan untuk dem
 
 ### A. Super Administrator Platform
 - **URL Login**: [http://localhost:8080/login](http://localhost:8080/login)
-- **Email**: `superadmin@rihris.id`
+- **Email**: `superadmin@giggs.id`
 - **Password**: `Password123#`
 - **Akses**: Pengelolaan seluruh tenant, penangguhan (suspend/activate), manajemen CMS landing page, dan audit logs platform.
 
@@ -258,4 +258,4 @@ docker compose exec app php artisan test
 20. `AdvancedEnterpriseCompliancePhase20Test`: Pengujian persetujuan & penarikan consent PDP Pasal 9 & 20 UU 27/2022, permohonan hak subjek data DSAR & ekspor paket portabilitas data JSON Pasal 13, audit notifikasi insiden kebocoran data 72 jam Pasal 46, konfigurasi Disaster Recovery RPO 5 min & RTO 15 min multi-region Jakarta-Singapore, drill run simulasi bencana, failover darurat, serta audit enkripsi kolom sensitif Zero Trust HSM FIPS 140-2 Level 3 Pasal 35.
 
 ---
-*RiHRIS — Solusi HRIS SaaS Terpercaya untuk Bisnis Indonesia.*
+*Giggs — Solusi HRIS SaaS Terpercaya untuk Bisnis Indonesia.*

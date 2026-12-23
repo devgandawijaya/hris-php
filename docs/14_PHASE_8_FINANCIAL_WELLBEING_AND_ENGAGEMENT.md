@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 8: FINANCIAL WELL-BEING & ADVANCED ENGAGEMENT
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Modul:** Pinjaman Karyawan & Kasbon Gaji, Survei Kepuasan Kerja & eNPS, Papan Apresiasi (Wall of Recognition / Kudos), dan Kalender Agenda Perusahaan  
 **Status Implementasi:** Production Ready (Completed)
 
@@ -8,7 +8,7 @@
 
 ## 1. DESKRIPSI & LANDASAN MODUL
 
-Fase 8 melengkapi platform **RiHRIS** dengan pilar kesejahteraan finansial karyawan (*employee financial well-being*) dan pelibatan tim tingkat lanjut (*advanced engagement*) yang diamanatkan pada Section 10.F dan 10.R dokumen spesifikasi:
+Fase 8 melengkapi platform **Giggs** dengan pilar kesejahteraan finansial karyawan (*employee financial well-being*) dan pelibatan tim tingkat lanjut (*advanced engagement*) yang diamanatkan pada Section 10.F dan 10.R dokumen spesifikasi:
 
 1. **Fasilitas Pinjaman & Kasbon Gaji (Salary Advance / Emergency Loan)**:
    - Karyawan dapat mengajukan kasbon darurat atau pinjaman lunak secara mandiri melalui portal ESS.

@@ -19,9 +19,11 @@ use App\Services\Subscription\PlanGatingService;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EmployeeController extends Controller
 {
@@ -133,22 +135,26 @@ class EmployeeController extends Controller
             }
         }
 
-        $employee = DB::transaction(function () use ($validated, $tenantId, $company, $request) {
+        $generatedPassword = null;
+        $employee = DB::transaction(function () use ($validated, $tenantId, $company, $request, &$generatedPassword) {
             $userId = null;
 
             // Optionally create login account for Employee with a secure random initial password
             if ($request->boolean('create_user_account')) {
                 $initialPassword = \Illuminate\Support\Str::password(16);
-                $user = User::firstOrCreate(
-                    ['email' => $validated['email']],
-                    [
+                $user = User::where('email', $validated['email'])->first();
+                if (!$user) {
+                    $user = User::create([
                         'name' => trim(($validated['first_name'] ?? '') . ' ' . ($validated['last_name'] ?? '')),
                         'phone' => $validated['phone'] ?? null,
+                        'email' => $validated['email'],
                         'password' => Hash::make($initialPassword),
                         'active_tenant_id' => $tenantId,
                         'email_verified_at' => now(),
-                    ]
-                );
+                        'is_active' => true,
+                    ]);
+                    $generatedPassword = $initialPassword;
+                }
 
                 $employeeRole = Role::where('slug', 'employee')->first();
                 $user->tenants()->syncWithoutDetaching([$tenantId => ['is_owner' => false, 'role_id' => $employeeRole?->id]]);
@@ -167,8 +173,24 @@ class EmployeeController extends Controller
             return Employee::create($validated);
         });
 
+        try {
+            app(\App\Services\Integration\WebhookService::class)->dispatch($employee->tenant_id, 'employee.created', [
+                'employee_id' => $employee->id,
+                'employee_number' => $employee->employee_number,
+                'full_name' => $employee->full_name,
+                'email' => $employee->email,
+            ]);
+        } catch (\Throwable $e) {
+        }
+
+        $message = "Karyawan {$employee->full_name} ({$employee->employee_number}) berhasil didaftarkan ke sistem.";
+        if ($generatedPassword !== null) {
+            $message .= " Akun ESS dibuat dengan sandi awal sementara: {$generatedPassword} (harap segera sampaikan ke karyawan untuk diganti).";
+        }
+
         return redirect()->route('company.employees.show', $employee->id)
-            ->with('success', "Karyawan {$employee->full_name} ({$employee->employee_number}) berhasil didaftarkan ke sistem.");
+            ->with('success', $message)
+            ->with('ess_initial_password', $generatedPassword);
     }
 
     public function show(int $id): View
@@ -249,6 +271,19 @@ class EmployeeController extends Controller
 
         $employee->update($validated);
 
+        if (in_array($employee->status, ['terminated', 'resigned'], true)) {
+            $this->revokeEmployeeUserAccess($employee);
+        }
+
+        try {
+            app(\App\Services\Integration\WebhookService::class)->dispatch($employee->tenant_id, 'employee.updated', [
+                'employee_id' => $employee->id,
+                'employee_number' => $employee->employee_number,
+                'status' => $employee->status,
+            ]);
+        } catch (\Throwable $e) {
+        }
+
         app(\App\Services\Security\AuditService::class)->log(
             $employee->tenant_id,
             auth()->id(),
@@ -274,6 +309,7 @@ class EmployeeController extends Controller
         $employee = Employee::findOrFail($id);
         $previousStatus = $employee->status;
         $employee->update(['status' => 'terminated']);
+        $this->revokeEmployeeUserAccess($employee);
 
         app(\App\Services\Security\AuditService::class)->log(
             $employee->tenant_id,
@@ -289,6 +325,30 @@ class EmployeeController extends Controller
             ->with('success', "Status karyawan {$employee->full_name} berhasil dinonaktifkan / terminasi.");
     }
 
+    protected function revokeEmployeeUserAccess(Employee $employee): void
+    {
+        if (!$employee->user_id) {
+            return;
+        }
+
+        $user = User::find($employee->user_id);
+        if (!$user || $user->is_super_admin) {
+            return;
+        }
+
+        $isOwner = $user->tenants()
+            ->where('tenants.id', $employee->tenant_id)
+            ->wherePivot('is_owner', true)
+            ->exists();
+
+        if (!$isOwner) {
+            $user->tenants()->detach($employee->tenant_id);
+            if ($user->tenants()->count() === 0) {
+                $user->update(['is_active' => false, 'active_tenant_id' => null]);
+            }
+        }
+    }
+
     public function uploadDocument(Request $request, int $id): RedirectResponse
     {
         $employee = Employee::findOrFail($id);
@@ -296,17 +356,12 @@ class EmployeeController extends Controller
         $validated = $request->validate([
             'document_type' => 'required|in:ktp,npwp,cv,contract,degree,certificate,other',
             'title' => 'required|string|max:150',
-            'file' => 'nullable|file|max:5120|mimes:pdf,jpg,jpeg,png',
+            'file' => 'required|file|max:5120|mimes:pdf,jpg,jpeg,png',
         ]);
 
-        $filePath = '/storage/mock/documents/' . uniqid() . '.pdf';
-        $fileSize = 1024;
-
-        if ($request->hasFile('file')) {
-            $file = $request->file('file');
-            $fileSize = (int) round($file->getSize() / 1024);
-            $filePath = $file->store("tenants/{$employee->tenant_id}/documents", 'local');
-        }
+        $file = $request->file('file');
+        $fileSize = max(1, (int) round($file->getSize() / 1024));
+        $filePath = $file->store("tenants/{$employee->tenant_id}/documents", 'local');
 
         EmployeeDocument::create([
             'tenant_id' => $employee->tenant_id,
@@ -318,6 +373,21 @@ class EmployeeController extends Controller
         ]);
 
         return back()->with('success', 'Dokumen karyawan berhasil diunggah.');
+    }
+
+    public function downloadDocument(int $id, int $documentId): StreamedResponse|RedirectResponse
+    {
+        $employee = Employee::findOrFail($id);
+        $document = EmployeeDocument::where('employee_id', $employee->id)->findOrFail($documentId);
+
+        if (!$document->file_path || !Storage::disk('local')->exists($document->file_path)) {
+            return back()->with('error', 'Berkas dokumen tidak ditemukan di penyimpanan server.');
+        }
+
+        $ext = pathinfo($document->file_path, PATHINFO_EXTENSION) ?: 'pdf';
+        $safeName = \Illuminate\Support\Str::slug($document->title) . '.' . $ext;
+
+        return Storage::disk('local')->download($document->file_path, $safeName);
     }
 
     public function recordMutation(Request $request, int $id): RedirectResponse

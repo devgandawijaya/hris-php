@@ -1,6 +1,6 @@
 # DOKUMEN IMPLEMENTASI PHASE 4: TALENT MANAGEMENT
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Modul:** Rekrutmen (ATS), Onboarding & Offboarding, Manajemen Aset, Manajemen Kinerja (KPI/OKR), dan Pelatihan & Sertifikasi (L&D)  
 **Status Implementasi:** Production Ready (Completed)
 
@@ -8,7 +8,7 @@
 
 ## 1. DESKRIPSI & CAKUPAN MODUL TALENTA
 
-Modul **Talent Management** di RiHRIS dirancang untuk mengelola siklus hidup karyawan secara utuh (*end-to-end employee lifecycle*), mulai dari proses penarikan kandidat (*talent acquisition*), masa pengenalan kerja (*onboarding*), inventaris fasilitas kantor (*asset management*), penilaian kinerja objektif (*performance appraisal*), pengembangan kompetensi (*learning & development*), hingga proses pelepasan kerja (*offboarding & exit interview*).
+Modul **Talent Management** di Giggs dirancang untuk mengelola siklus hidup karyawan secara utuh (*end-to-end employee lifecycle*), mulai dari proses penarikan kandidat (*talent acquisition*), masa pengenalan kerja (*onboarding*), inventaris fasilitas kantor (*asset management*), penilaian kinerja objektif (*performance appraisal*), pengembangan kompetensi (*learning & development*), hingga proses pelepasan kerja (*offboarding & exit interview*).
 
 Setiap sub-sistem menerapkan isolasi data multi-tenant ketat (`BelongsToTenant`) dan terhubung langsung dengan modul *Core HR* (Phase 2), *Payroll* (Phase 3), serta portal mandiri karyawan (*Employee Self-Service / ESS*).
 
@@ -70,7 +70,7 @@ flowchart TD
 ### B. Onboarding, Offboarding & Manajemen Aset (`OnboardingOffboardingService`)
 1. **Standard Onboarding Checklist (6 Tahapan Baku):**
    - Pengumpulan & Verifikasi Berkas (KTP, NPWP, Ijazah, Buku Nikah).
-   - Pembuatan Akun Email Perusahaan & Akses Sistem RiHRIS.
+   - Pembuatan Akun Email Perusahaan & Akses Sistem Giggs.
    - Penyerahan Kartu Tanda Pengenal (ID Card) & Akses Gedung.
    - Penyerahan Laptop & Perlengkapan Kerja Kantor (Handover Asset).
    - Sesi Orientasi Kebijakan Perusahaan, Peraturan Kerja & Budaya.
@@ -98,7 +98,7 @@ flowchart TD
    - Nilai target (`target_value`), realisasi berjalan (`current_value`), satuan (`unit`), serta bobot persentase (`weight`).
    - Pembaruan realisasi mandiri secara berkala melalui portal ESS.
 3. **Formulasi Penilaian Kinerja Berbobot (Weighted Appraisal):**
-   RiHRIS menerapkan kombinasi evaluasi mandiri (*self-assessment*) dan ulasan atasan langsung (*manager review*):
+   Giggs menerapkan kombinasi evaluasi mandiri (*self-assessment*) dan ulasan atasan langsung (*manager review*):
 
 $$\text{Pencapaian KPI} = \min\left(100\%, \frac{\text{Current Value}}{\text{Target Value}} \times 100\%\right)$$
 

@@ -3,7 +3,7 @@
 return [
     /*
     |--------------------------------------------------------------------------
-    | Indonesian Labor & Tax Compliance Configuration (RiHRIS)
+    | Indonesian Labor & Tax Compliance Configuration (Giggs)
     |--------------------------------------------------------------------------
     | Sesuai UU No. 13/2003, UU No. 6/2023 (Cipta Kerja), PP No. 35/2021,
     | PP No. 36/2021, PP No. 58/2023, PMK No. 168/2023, & BPJS Regulations.

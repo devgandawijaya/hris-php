@@ -77,19 +77,19 @@ class EmployeeRelationsAndEngagementPhase6Test extends TestCase
             'name' => 'Siti Aminah, S.Psi',
             'email' => 'hr@nusantara.id',
             'password' => bcrypt('password123'),
-            'role_id' => $hrRole->id,
-            'is_super_admin' => false,
+            'active_tenant_id' => $this->tenant->id,
         ]);
-        $this->hrUser->tenants()->attach($this->tenant->id);
+        $this->hrUser->tenants()->attach($this->tenant->id, ['role_id' => $hrRole->id, 'is_owner' => false]);
+        $this->hrUser->assignRole($hrRole, $this->tenant->id);
 
         $this->empUser = User::create([
             'name' => 'Ahmad Fauzi',
             'email' => 'fauzi@nusantara.id',
             'password' => bcrypt('password123'),
-            'role_id' => $empRole->id,
-            'is_super_admin' => false,
+            'active_tenant_id' => $this->tenant->id,
         ]);
-        $this->empUser->tenants()->attach($this->tenant->id);
+        $this->empUser->tenants()->attach($this->tenant->id, ['role_id' => $empRole->id, 'is_owner' => false]);
+        $this->empUser->assignRole($empRole, $this->tenant->id);
 
         // 4. Employee Model
         $this->employee = Employee::withoutGlobalScopes()->create([

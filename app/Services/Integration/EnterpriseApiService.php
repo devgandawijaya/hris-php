@@ -13,7 +13,7 @@ class EnterpriseApiService
      */
     public function generateApiKey(int $tenantId, string $name, array $permissions = ['*'], ?Carbon $expiresAt = null): array
     {
-        $prefix = 'ri_live_';
+        $prefix = 'giggs_live_';
         $random = Str::random(32);
         $plainKey = $prefix . $random;
         $hash = hash('sha256', $plainKey);

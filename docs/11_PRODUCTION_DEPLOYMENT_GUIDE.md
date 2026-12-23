@@ -1,6 +1,6 @@
 # PANDUAN DEPLOYMENT PRODUKSI (PRODUCTION DEPLOYMENT RUNBOOK)
 
-**Platform:** RiHRIS — Multi-Company SaaS HRIS Indonesia  
+**Platform:** Giggs — Multi-Company SaaS HRIS Indonesia  
 **Target OS:** Ubuntu 22.04 / 24.04 LTS (x86_64)  
 **Docker Engine:** 24.0+ & Docker Compose v2.20+  
 **Status:** Production Ready  
@@ -31,12 +31,12 @@ flowchart TD
         NginxTLS[Nginx Reverse Proxy: Port 80 / 443 SSL TLS 1.3]
     end
 
-    subgraph Internal Docker Network [rihris-prod-network]
-        PHPApp[PHP 8.2-FPM: rihris-app-prod]
-        Worker[Queue Worker: rihris-queue-prod]
-        Cron[Scheduler: rihris-scheduler-prod]
-        PG[(PostgreSQL 16: rihris-postgres-prod)]
-        RD[(Redis 7: rihris-redis-prod)]
+    subgraph Internal Docker Network [giggs-prod-network]
+        PHPApp[PHP 8.2-FPM: giggs-app-prod]
+        Worker[Queue Worker: giggs-queue-prod]
+        Cron[Scheduler: giggs-scheduler-prod]
+        PG[(PostgreSQL 16: giggs-postgres-prod)]
+        RD[(Redis 7: giggs-redis-prod)]
     end
 
     Client -->|HTTPS| NginxTLS
@@ -65,8 +65,8 @@ flowchart TD
 ### Langkah 1: Clone Repositori ke Server Produksi
 ```bash
 cd /var/www
-git clone <repository_url> rihris
-cd rihris
+git clone <repository_url> giggs
+cd giggs
 ```
 
 ### Langkah 2: Konfigurasi Berkas `.env` Produksi
@@ -77,17 +77,17 @@ nano .env
 
 Pastikan variabel kunci berikut terkonfigurasi dengan benar:
 ```ini
-APP_NAME=RiHRIS
+APP_NAME=Giggs
 APP_ENV=production
 APP_KEY=base64:GENERATE_VIA_ARTISAN_KEY_GENERATE
 APP_DEBUG=false
-APP_URL=https://app.rihris.id
+APP_URL=https://app.giggs.id
 
 DB_CONNECTION=pgsql
 DB_HOST=postgres
 DB_PORT=5432
-DB_DATABASE=rihris_db_prod
-DB_USERNAME=rihris_admin_prod
+DB_DATABASE=giggs_db_prod
+DB_USERNAME=giggs_admin_prod
 DB_PASSWORD=YOUR_SUPER_SECURE_PG_PASSWORD_32_CHARS
 
 REDIS_HOST=redis
@@ -104,8 +104,8 @@ MAIL_PORT=587
 MAIL_USERNAME=apikey
 MAIL_PASSWORD=YOUR_SENDGRID_KEY
 MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS="no-reply@rihris.id"
-MAIL_FROM_NAME="RiHRIS Platform"
+MAIL_FROM_ADDRESS="no-reply@giggs.id"
+MAIL_FROM_NAME="Giggs Platform"
 ```
 
 ### Langkah 3: Build & Jalankan Kontainer Produksi
@@ -141,7 +141,7 @@ Jika menggunakan Nginx host reverse proxy:
 
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d app.rihris.id -d www.rihris.id
+sudo certbot --nginx -d app.giggs.id -d www.giggs.id
 ```
 
 Certbot akan memperbarui sertifikat SSL secara otomatis setiap 90 hari melalui systemd timer.
@@ -150,14 +150,14 @@ Certbot akan memperbarui sertifikat SSL secara otomatis setiap 90 hari melalui s
 
 ## 6. SCRIPT ZERO-DOWNTIME UPDATE (CI/CD DEPLOYMENT)
 
-Simpan script berikut di server pada `/usr/local/bin/rihris-deploy.sh`:
+Simpan script berikut di server pada `/usr/local/bin/giggs-deploy.sh`:
 
 ```bash
 #!/bin/bash
 set -e
 
-echo "=== Memulai Proses Pembaruan RiHRIS Produksi ==="
-cd /var/www/rihris
+echo "=== Memulai Proses Pembaruan Giggs Produksi ==="
+cd /var/www/giggs
 
 # 1. Masuk mode maintenance
 docker compose -f docker-compose.prod.yml exec app php artisan down --render="errors.503" --secret="BypassSecret2026"

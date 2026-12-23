@@ -19,6 +19,9 @@ use App\Http\Middleware\EnsureTenantAccess;
 use App\Http\Middleware\EnsureCompanyAdminAccess;
 use App\Http\Middleware\SuperAdminOnly;
 use App\Http\Middleware\EnsurePlanFeatureAccess;
+use App\Http\Middleware\EnforceCompanyIpWhitelist;
+use App\Http\Middleware\AuthenticateMobileToken;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -37,6 +40,11 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function () {
+            Route::middleware('api')
+                ->prefix('api/mobile/v1')
+                ->group(base_path('routes/mobile_api.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->append(AssignRequestCorrelationId::class);
@@ -47,6 +55,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'company.admin' => EnsureCompanyAdminAccess::class,
             'super.admin' => SuperAdminOnly::class,
             'plan.feature' => EnsurePlanFeatureAccess::class,
+            'ip.whitelist' => EnforceCompanyIpWhitelist::class,
+            'mobile.auth' => AuthenticateMobileToken::class,
         ]);
 
         // Ensure IdentifyTenant & tenant access checks ALWAYS run before SubstituteBindings

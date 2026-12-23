@@ -231,7 +231,7 @@ class Phase1SecurityHardeningTest extends TestCase
         $this->tenantB->update(['status' => 'suspended']);
         $superAdmin = User::create([
             'name' => 'Super Admin',
-            'email' => 'sa@rihris.test',
+            'email' => 'sa@giggs.test',
             'password' => bcrypt('Secret123#'),
         ]);
         $superAdmin->forceFill(['is_super_admin' => true])->save();

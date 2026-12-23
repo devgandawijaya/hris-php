@@ -98,9 +98,12 @@ class ComplianceGatewayController extends Controller
         return back()->with('success', "Laporan statutori {$typeName} untuk periode {$period->name} berhasil dikompilasi ({$report->total_employees} peserta).");
     }
 
-    public function downloadBpjsCsv(BpjsComplianceReport $report): StreamedResponse
+    public function downloadBpjsCsv(BpjsComplianceReport $report): StreamedResponse|RedirectResponse
     {
         $period = $report->payrollPeriod;
+        if (!$period) {
+            return back()->with('error', 'Periode payroll terkait laporan BPJS ini tidak ditemukan atau telah dihapus.');
+        }
 
         if ($report->report_type === 'bpjs_tk_sipp') {
             $content = $this->complianceService->exportBpjsTkCsv($period);

@@ -71,6 +71,8 @@ class EnterprisePhase5Test extends TestCase
             'max_employees' => 100,
             'max_admins' => 10,
             'storage_limit_mb' => 10240,
+            'has_api_access' => true,
+            'has_custom_workflows' => true,
             'is_active' => true,
         ]);
 

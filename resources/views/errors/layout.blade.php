@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('code') — @yield('title') | RiHRIS</title>
+    <title>@yield('code') — @yield('title') | Giggs</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -38,7 +38,7 @@
         </div>
 
         <div class="mt-8 pt-5 border-t border-slate-100 text-[11px] text-slate-400">
-            RiHRIS — Platform HRIS &amp; Kepatuhan Ketenagakerjaan Indonesia
+            Giggs — Platform HRIS &amp; Kepatuhan Ketenagakerjaan Indonesia
         </div>
     </div>
 </body>

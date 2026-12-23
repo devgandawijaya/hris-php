@@ -238,7 +238,7 @@
 
     <div class="legal-footer">
         <div><strong>Cryptographic Integrity Hash (SHA256):</strong> {{ $contract->document_integrity_hash ?? 'N/A' }}</div>
-        <div>Dokumen sah diterbitkan oleh sistem RiHRIS SaaS Cloud HCM. Dicetak pada {{ now()->format('d/m/Y H:i:s T') }}.</div>
+        <div>Dokumen sah diterbitkan oleh sistem Giggs SaaS Cloud HCM. Dicetak pada {{ now()->format('d/m/Y H:i:s T') }}.</div>
     </div>
 
 </body>

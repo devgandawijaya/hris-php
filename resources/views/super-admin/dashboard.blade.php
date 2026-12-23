@@ -8,7 +8,7 @@
     <!-- Header Banner -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-black text-slate-900 tracking-tight">Ringkasan Platform SaaS RiHRIS</h1>
+            <h1 class="text-2xl font-black text-slate-900 tracking-tight">Ringkasan Platform SaaS Giggs</h1>
             <p class="text-xs text-slate-500 mt-1">Pantau seluruh entitas perusahaan penyewa, kesehatan sistem, dan status lisensi.</p>
         </div>
         <div class="flex items-center gap-2">

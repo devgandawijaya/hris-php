@@ -31,7 +31,7 @@ class AnalyticsController extends Controller
     {
         $tenant = $this->tenantManager->getTenant();
         $csv = $this->analyticsService->exportHeadcountCsv($tenant->id);
-        $filename = 'rihris_laporan_headcount_' . date('Ymd_His') . '.csv';
+        $filename = 'giggs_laporan_headcount_' . date('Ymd_His') . '.csv';
 
         return response()->streamDownload(function () use ($csv) {
             echo $csv;
@@ -45,7 +45,7 @@ class AnalyticsController extends Controller
         $tenant = $this->tenantManager->getTenant();
         $month = $request->query('month');
         $csv = $this->analyticsService->exportAttendanceCsv($tenant->id, $month);
-        $filename = 'rihris_laporan_presensi_' . ($month ?: date('Y-m')) . '.csv';
+        $filename = 'giggs_laporan_presensi_' . ($month ?: date('Y-m')) . '.csv';
 
         return response()->streamDownload(function () use ($csv) {
             echo $csv;
@@ -59,7 +59,7 @@ class AnalyticsController extends Controller
         $tenant = $this->tenantManager->getTenant();
         $periodId = $request->query('period_id') ? (int) $request->query('period_id') : null;
         $csv = $this->analyticsService->exportPayrollSummaryCsv($tenant->id, $periodId);
-        $filename = 'rihris_laporan_payroll_' . date('Ymd_His') . '.csv';
+        $filename = 'giggs_laporan_payroll_' . date('Ymd_His') . '.csv';
 
         return response()->streamDownload(function () use ($csv) {
             echo $csv;

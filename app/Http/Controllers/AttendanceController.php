@@ -95,11 +95,15 @@ class AttendanceController extends Controller
                 $record->clock_out = $correction->corrected_clock_out;
             }
 
-            // Recalculate late_minutes and work_hours cleanly (including overnight shifts)
+            // Recalculate late_minutes and work_hours using company late tolerance (including overnight shifts)
             if ($record->clock_in) {
-                if ($record->clock_in > '08:45:00') {
+                $lateTolerance = (int) (optional($correction->employee?->company?->settings)->late_tolerance_minutes ?? config('compliance.late_tolerance_minutes', 15));
+                $baseStartSec = strtotime('08:30:00');
+                $cutoffSec = $baseStartSec + ($lateTolerance * 60);
+                $inSec = strtotime($record->clock_in);
+                if ($inSec > $cutoffSec) {
                     $record->status = 'late';
-                    $record->late_minutes = (int) round((strtotime($record->clock_in) - strtotime('08:30:00')) / 60);
+                    $record->late_minutes = (int) round(($inSec - $baseStartSec) / 60);
                 } else {
                     $record->status = 'present';
                     $record->late_minutes = 0;

@@ -60,10 +60,16 @@ class OvertimeManagementController extends Controller
 
     public function reject(int $id): RedirectResponse
     {
-        $ot = OvertimeRequest::findOrFail($id);
-        $ot->update(['status' => 'rejected']);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+            $ot = OvertimeRequest::whereKey($id)->lockForUpdate()->firstOrFail();
+            if ($ot->status !== 'pending') {
+                return back()->with('warning', 'Permohonan lembur ini sudah diproses sebelumnya dan tidak dapat ditolak kembali.');
+            }
 
-        return back()->with('success', 'Permohonan lembur telah ditolak.');
+            $ot->update(['status' => 'rejected']);
+
+            return back()->with('success', 'Permohonan lembur telah ditolak.');
+        });
     }
 }
 
